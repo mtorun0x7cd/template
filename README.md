@@ -34,7 +34,6 @@ A GitHub repository template for my projects. A repository created from it start
 | `tools/check.sh` | the checks of the workflows, one per argument, with exit status 0 for a pass, 1 for a finding, 2 for a tool error and 3 for a skipped check | extended by the checks of the project |
 | `.githooks/pre-commit` | a gitleaks scan of the staged changes, enabled per clone | kept |
 | `cliff.toml` | the git-cliff configuration that lists the commits by type as release notes | kept |
-| `.gitleaks.toml` | the gitleaks rules: the default set, and an allowlist for documented placeholders | allowlist extended where needed |
 | `.editorconfig`, `.gitattributes`, `.gitignore`, `.markdownlint.jsonc` | editor, git and Markdown lint configuration | trimmed to the toolchain |
 | `docs/social/` | the social card of this template as SVG and PNG, and `render.sh`, which renders it with rsvg-convert | the card rewritten and rendered |
 
@@ -44,7 +43,7 @@ Besides the stubs of `ci.yml`, every push to `main` and every pull request runs 
 
 - `docs.yml` lints the Markdown files with markdownlint-cli2 and the rules of [`.markdownlint.jsonc`](.markdownlint.jsonc);
 - `checks.yml` validates `CITATION.cff`, or in the template its skeleton, with cffconvert and against schema 1.2.0 through a plain YAML loader, checks with reuse that every file carries its licence and copyright, and fails if `README.md` carries a placeholder; in a repository created from the template, it also fails while any file still carries a placeholder or template text;
-- `secret-scan.yml` scans the whole history with gitleaks and the rules of [`.gitleaks.toml`](.gitleaks.toml).
+- `secret-scan.yml` scans the whole history with gitleaks and its default rules.
 
 Every action is pinned to a full commit SHA, markdownlint-cli2, cffconvert and reuse to a version, and gitleaks to a version and its SHA-256. Each workflow grants its token read access to the contents and nothing more; only the release job of `ci.yml`, which runs on a version tag, raises it to write.
 

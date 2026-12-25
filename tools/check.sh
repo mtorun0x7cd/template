@@ -13,22 +13,23 @@
 #                             placeholder, no TEMPLATE: comment, no setup file
 #                             and no link to the template; skipped (3) in the
 #                             template itself
-#   tools/check.sh citation   the citation file holds schema 1.2.0 as a plain
-#                             YAML loader reads it (needs PyYAML and jsonschema
-#                             in $PYTHON, and the schema of cffconvert or a
-#                             schema file in $CFF_SCHEMA)
+#   tools/check.sh citation   the citation file holds schema 1.2.0, as
+#                             cffconvert validates it and as a plain YAML loader
+#                             reads it (needs cffconvert and PyYAML in $PYTHON)
 #   tools/check.sh reuse      every file carries its licence and copyright, as
 #                             REUSE 3.3 defines it (needs reuse, or $REUSE)
-#   tools/check.sh secrets    gitleaks finds no secret in the history, with the
-#                             rules of .gitleaks.toml (needs gitleaks, or
-#                             $GITLEAKS)
+#   tools/check.sh secrets    gitleaks finds no secret in the history, with its
+#                             default rules, or those of a .gitleaks.toml of the
+#                             repository (needs gitleaks, or $GITLEAKS, and a
+#                             clone with the whole history)
 #   tools/check.sh all        each check above in turn (the default)
 #
 # Exit status: 0 the check holds; 1 a finding; 2 a tool error: an argument that
-# is not understood, a tool that is missing or fails, or a file that cannot be
-# read, so that nothing was checked; 3 skipped. A tool error is never reported
-# as a finding or as a pass. For "all", 2 beats 1, 1 beats 0, and 3 is
-# returned only when every check was skipped. This script writes nothing.
+# is not understood, a tool that is missing or fails, or a file or a history
+# that cannot be read whole, so that nothing was checked; 3 skipped. A tool
+# error is never reported as a finding or as a pass. For "all", 2 beats 1, 1
+# beats 0, and 3 is returned only when every check was skipped. This script
+# writes nothing.
 
 set -uo pipefail
 
@@ -112,10 +113,11 @@ check_setup() {
     return "$status"
 }
 
-# A plain YAML loader turns an unquoted date into a date object, which the
-# schema refuses; this check reads the file the way such a loader does. The
-# template carries its skeleton at docs/CITATION.template.cff and no
-# CITATION.cff.
+# cffconvert refuses a key given twice, which a plain YAML loader passes over;
+# a plain YAML loader turns an unquoted date into a date object, which the
+# schema refuses, while cffconvert reads it as text. This check therefore reads
+# the file both ways. The template carries its skeleton at
+# docs/CITATION.template.cff and no CITATION.cff.
 check_citation() {
     local cff=CITATION.cff
     if [ ! -f "$cff" ]; then
@@ -123,38 +125,41 @@ check_citation() {
     fi
     "$PYTHON" -B - "$cff" <<'PYEOF'
 import json
-import os
 import pathlib
 import sys
 
 try:
+    import cffconvert
     import jsonschema
     import yaml
+    from ruamel.yaml.error import YAMLError
 except ImportError as error:
     print(f"citation: {error}; nothing was checked", file=sys.stderr)
     sys.exit(2)
 
-schema_file = os.environ.get("CFF_SCHEMA")
-if not schema_file:
-    try:
-        import cffconvert
-    except ImportError:
-        print("citation: neither CFF_SCHEMA nor cffconvert gives the schema; nothing was checked", file=sys.stderr)
-        sys.exit(2)
-    schema_file = pathlib.Path(cffconvert.__file__).parent / "schemas" / "1.2.0" / "schema.json"
 path = pathlib.Path(sys.argv[1])
+schema_file = pathlib.Path(cffconvert.__file__).parent / "schemas" / "1.2.0" / "schema.json"
 try:
-    schema = json.loads(pathlib.Path(schema_file).read_text(encoding="utf-8"))
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    schema = json.loads(schema_file.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    data = yaml.safe_load(text)
 except (OSError, ValueError, yaml.YAMLError) as error:
     print(f"citation: {error}; nothing was checked", file=sys.stderr)
     sys.exit(2)
 try:
+    cffconvert.Citation(text).validate()
+except jsonschema.ValidationError as error:
+    print(f"citation: cffconvert: {path} breaks its schema: {error.message}", file=sys.stderr)
+    sys.exit(1)
+except (YAMLError, ValueError) as error:
+    print(f"citation: cffconvert cannot read {path}: {getattr(error, 'problem', None) or error}", file=sys.stderr)
+    sys.exit(1)
+try:
     jsonschema.validate(data, schema)
 except jsonschema.ValidationError as error:
-    print(f"citation: {path} breaks schema 1.2.0: {error.message}", file=sys.stderr)
+    print(f"citation: {path} breaks schema 1.2.0 as a plain YAML loader reads it: {error.message}", file=sys.stderr)
     sys.exit(1)
-print(f"citation: {path} holds schema 1.2.0 as a plain YAML loader reads it")
+print(f"citation: {path} holds schema 1.2.0, as cffconvert validates it and as a plain YAML loader reads it")
 PYEOF
     local rc=$?
     case $rc in
@@ -186,15 +191,32 @@ check_reuse() {
     esac
 }
 
-# gitleaks reports a find with the exit code given here, 9, so that any other
-# failure is told apart as a tool error.
+# gitleaks also exits 0 when it has read no commit, scans the history of a
+# repository around this folder when the folder is none itself, and reads only
+# what a shallow clone holds, so all three are refused before it runs. It
+# reports a find with the exit code given here, 9, so that any other failure is
+# told apart as a tool error. The two variables would put other rules in place of
+# those of the repository.
 check_secrets() {
     if ! command -v "$GITLEAKS" >/dev/null 2>&1; then
         echo "secrets: $GITLEAKS is not installed; nothing was scanned" >&2
         return 2
     fi
-    local rc=0
-    "$GITLEAKS" git --no-banner --redact --exit-code 9 --config .gitleaks.toml . || rc=$?
+    local rc=0 prefix
+    if ! prefix=$(git rev-parse --show-prefix) || [ -n "$prefix" ]; then
+        echo "secrets: this folder is not the top of a git repository; nothing was scanned" >&2
+        return 2
+    fi
+    if ! git rev-parse --verify --quiet HEAD >/dev/null; then
+        echo "secrets: the repository holds no commit; nothing was scanned" >&2
+        return 2
+    fi
+    if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
+        echo "secrets: the clone is shallow and lacks a part of the history; nothing was scanned" >&2
+        return 2
+    fi
+    env -u GITLEAKS_CONFIG -u GITLEAKS_CONFIG_TOML \
+        "$GITLEAKS" git --no-banner --no-color --redact --exit-code 9 . || rc=$?
     case $rc in
         0) return 0 ;;
         9) echo "secrets: gitleaks found a potential secret in the history" >&2; return 1 ;;

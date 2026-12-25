@@ -19,13 +19,13 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 
 ## Checks
 
-The workflows run their checks through `tools/check.sh`, which runs them locally the same way, one per argument or all of them without one. It ends with 0 when every check holds, 1 on a finding, 2 when a tool is missing or fails, so that nothing was checked, and 3 when a check is skipped, as `setup` is in the template itself:
+The workflows run their checks through `tools/check.sh`, which runs them locally the same way, one per argument, or all of them when called without an argument. It exits with 0 when every check holds, 1 on a finding, 2 when a tool is missing or fails, so that nothing was checked, and 3 when a check is skipped, as `setup` is in the template itself:
 
 ```bash
 tools/check.sh
 ```
 
-The pre-commit hook scans the staged changes for secrets with the rules of `.gitleaks.toml`. Enable it once per clone; it requires the `gitleaks` command line tool:
+The pre-commit hook scans the staged changes for secrets. It requires the `gitleaks` command-line tool and is enabled once per clone. The setting takes the place of any hooks the machine sets for all its repositories, so leave it out where there are such hooks:
 
 ```bash
 git config core.hooksPath .githooks
