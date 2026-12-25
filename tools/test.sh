@@ -252,12 +252,13 @@ expect 2 'secrets: a repository without a commit' 'tools/check.sh secrets' 'git 
 expect 2 'secrets: a folder inside another repository' 'inner/tools/check.sh secrets' \
     'mkdir inner && cp -R tools inner/'
 
-# Gives the files version 1.2.3 and tags the commit with the version given.
-release() { # <version of the tag>
+# Gives the files their version and tags the commit.
+release() { # <version of the tag> [<version of the files>]
+    local version=${2:-1.2.3}
     git mv docs/CITATION.template.cff CITATION.cff &&
-        printf 'version: "1.2.3"\ndate-released: "2026-01-31"\n' >>CITATION.cff &&
-        printf '[project]\nversion = "1.2.3"\n' >pyproject.toml &&
-        printf '{\n  "version": "1.2.3"\n}\n' >package.json &&
+        printf 'version: "%s"\ndate-released: "2026-01-31"\n' "$version" >>CITATION.cff &&
+        printf '[project]\nversion = "%s"\n' "$version" >pyproject.toml &&
+        printf '{\n  "version": "%s"\n}\n' "$version" >package.json &&
         commit && git -c tag.gpgSign=false tag -a -m Notes "v$1"
 }
 expect 3 'release: no version tag' 'tools/check.sh release'
@@ -267,6 +268,8 @@ expect 1 'release: CITATION.cff gives another version' 'tools/check.sh release' 
     "release 1.2.3 && replace CITATION.cff '\"1.2.3\"' '\"1.2.30\"'"
 expect 1 'release: no date in CITATION.cff' 'tools/check.sh release' \
     "release 1.2.3 && replace CITATION.cff 'date-released' '# date-released'"
+expect 1 'release: an empty version in CITATION.cff' 'tools/check.sh release' \
+    "release 1.2.3 && replace CITATION.cff 'version: \"1.2.3\"' 'version: \"\"'"
 expect 1 'release: pyproject.toml gives another version' 'tools/check.sh release' \
     "release 1.2.3 && replace pyproject.toml 1.2.3 1.2.2"
 expect 1 'release: package.json gives another version' 'tools/check.sh release' \
@@ -275,6 +278,19 @@ expect 1 'release: package.json with tabs gives another version' 'tools/check.sh
     "release 1.2.3 && printf '{\n\t\"version\": \"1.2.2\"\n}\n' >package.json"
 expect 1 'release: package.json on one line gives another version' 'tools/check.sh release' \
     "release 1.2.3 && echo '{\"name\":\"example\",\"version\":\"1.2.2\"}' >package.json"
+expect 1 'release: package.json gives the version only in another object' 'tools/check.sh release' \
+    "release 1.2.3 && echo '{\"config\":{\"version\":\"1.2.3\"},\"version\":\"1.2.2\"}' >package.json"
+expect 1 'release: package.json is no JSON' 'tools/check.sh release' "release 1.2.3 && echo '{' >package.json"
+expect 0 'release: package.json states no version' 'tools/check.sh release | grep "package.json states no version"' \
+    "release 1.2.3 && echo '{\"config\":{\"version\":\"1.2.2\"}}' >package.json"
+expect 1 'release: Cargo.toml gives another version' 'tools/check.sh release' \
+    "release 1.2.3 && printf '[workspace.package]\nversion = \"1.2.3\"\n[package]\nversion = \"0.1.0\"\n' >Cargo.toml"
+expect 1 'release: Cargo.toml takes another version from its workspace' 'tools/check.sh release' \
+    "release 1.2.3 && printf '[package]\nversion.workspace = true\n[workspace.package]\nversion = \"0.1.0\"\n' >Cargo.toml"
+expect 0 'release: Cargo.toml gives the version' 'tools/check.sh release | grep "same version:.* Cargo.toml"' \
+    "release 1.2.3 && printf '[package]\nversion = \"1.2.3\"\n[dependencies.a]\nversion = \"9.9.9\"\n' >Cargo.toml"
+expect 0 'release: a package file that is not read is named' 'tools/check.sh release | grep "pom.xml was not compared"' \
+    'release 1.2.3 && echo "<project/>" >pom.xml'
 expect 1 'release: CMakeLists.txt gives another version' 'tools/check.sh release' \
     "printf 'cmake_minimum_required(VERSION 3.28)\nproject(example\n  VERSION 0.1.0\n  LANGUAGES C)\n' >CMakeLists.txt &&
         release 1.2.3"

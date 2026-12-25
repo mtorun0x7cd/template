@@ -24,9 +24,10 @@
 #                             clone with the whole history)
 #   tools/check.sh release    the version tag of this commit has a message for the
 #                             release notes, and CITATION.cff, CMakeLists.txt,
-#                             package.json and pyproject.toml give its version,
-#                             where they exist and state one; no other file is
-#                             read; skipped (3) without such a tag
+#                             Cargo.toml, package.json and pyproject.toml give its
+#                             version, where they exist and state one; names the
+#                             package files that it did not compare (needs perl);
+#                             skipped (3) without such a tag
 #   tools/check.sh all        each check above in turn (the default)
 #   tools/check.sh --help     print this text
 #
@@ -224,16 +225,23 @@ check_secrets() {
     esac
 }
 
+# The version in a table of a TOML file, or nothing where it stands elsewhere.
+toml_version() { # <file> <regular expression over the name of the table>
+    awk -v name="^ *[[]($2)[]]" '/^ *\[/ { inside = $0 ~ name } inside' "$1" |
+        sed -nE "s/^[[:space:]]*version *= *[\"']([^\"']+).*/\1/p" | grep .
+}
+
 # The version a file states, or nothing where it states none: a pyproject.toml may
-# leave it to the build ("dynamic"), a CMakeLists.txt may take it from a variable.
+# leave it to the build ("dynamic"), a CMakeLists.txt may take it from a variable
+# and a Cargo.toml from its workspace.
 version_in() { # <file>
     case $1 in
         CITATION.cff) sed -nE "s/^version: *[\"']?([^\"' ]+).*/\1/p" "$1" ;;
         CMakeLists.txt) sed 's/#.*//' "$1" | tr '\n' ' ' | grep -oiE '(^|[^[:alnum:]_])project *\([^)]*' |
             sed -nE '1s/.*[[:space:]]VERSION[[:space:]]+"?([0-9.]+).*/\1/p' ;;
-        package.json) tr -d '[:space:]' <"$1" | grep -oE '"version":"[^"]+"' | cut -d '"' -f 4 ;;
-        pyproject.toml) awk '/^ *\[/ { read = /^ *\[(project|tool\.poetry)\]/ } read' "$1" |
-            sed -nE "s/^[[:space:]]*version *= *[\"']([^\"']+).*/\1/p" ;;
+        Cargo.toml) toml_version "$1" package || toml_version "$1" 'workspace[.]package' ;;
+        package.json) perl -MJSON::PP -0777 -ne 'print decode_json($_)->{version} // ""' "$1" || echo 'no JSON' ;;
+        pyproject.toml) toml_version "$1" 'project|tool[.]poetry' ;;
     esac | head -n 1
 }
 
@@ -245,17 +253,21 @@ check_release() {
         echo "release: skipped, this commit has no version tag"
         return 3
     fi
+    if ! perl -MJSON::PP -e 1 2>/dev/null; then
+        echo "release: perl with its module JSON::PP is not installed; nothing was compared" >&2
+        return 2
+    fi
     if [ "$(git cat-file -t "refs/tags/$tag")" != tag ]; then
         echo "release: $tag has no message, which gives the release its notes" >&2
         status=1
     fi
     for key in version date-released; do
-        if [ -f CITATION.cff ] && ! grep -q "^$key: *[^ ]" CITATION.cff; then
+        if [ -f CITATION.cff ] && ! grep -qE "^$key: *[\"']?[^\"' #]" CITATION.cff; then
             echo "release: CITATION.cff lacks $key" >&2
             status=1
         fi
     done
-    for file in CITATION.cff CMakeLists.txt package.json pyproject.toml; do
+    for file in CITATION.cff CMakeLists.txt Cargo.toml package.json pyproject.toml; do
         [ -f "$file" ] || continue
         found=$(version_in "$file")
         wanted=${tag#v}
@@ -269,6 +281,10 @@ check_release() {
         else
             compared="$compared $file"
         fi
+    done
+    for file in build.gradle build.gradle.kts composer.json gradle.properties meson.build mix.exs pom.xml \
+        pubspec.yaml setup.cfg setup.py ./*.csproj ./*.gemspec; do
+        [ ! -f "$file" ] || echo "release: ${file#./} was not compared, because this check does not read it"
     done
     if [ "$status" -eq 0 ]; then
         echo "release: $tag has a message; files that give the same version:${compared:- none}"
