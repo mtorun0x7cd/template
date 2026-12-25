@@ -2,7 +2,7 @@
 
 <!-- TEMPLATE: state the stance of the project. An active project takes contributions; a finished one is kept as a record and takes corrections only. -->
 
-This template is maintained by its author. Corrections and proposals are welcome.
+This repository is maintained by its author. Corrections and proposals are welcome.
 
 ## Reporting
 
@@ -19,7 +19,7 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 
 ## Checks
 
-The workflows run their checks through `tools/check.sh`, which runs them locally the same way, one per argument, or all of them when called without an argument. It exits with 0 when every check holds, 1 on a finding, 2 when a tool is missing or fails, so that nothing was checked, and 3 when a check is skipped, as `setup` is in the template itself:
+The workflows run their checks through `tools/check.sh`, which runs them locally the same way, one per argument, or all of them when called without an argument. It exits with 0 when every check holds, 1 on a finding, 2 when a tool is missing or fails, so that nothing was checked, and 3 when a check is skipped:
 
 ```bash
 tools/check.sh

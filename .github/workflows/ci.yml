@@ -28,15 +28,16 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Replace with the real toolchain setup and build for this project.
+      # TEMPLATE BEGIN: put the toolchain, the tests and the build of the project here.
       - name: Build
         run: echo "Add the build for this project's toolchain."
+      # TEMPLATE END
       - name: Upload artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deliverables
           path: .tmp.nosync/dist/*
-          # Set to "error" once a real build produces deliverables here.
+          # TEMPLATE: set this to error once the build leaves its files there.
           if-no-files-found: ignore
 
   release:
@@ -52,6 +53,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # TEMPLATE: repeat the build here.
       - name: Build deliverables
         run: echo "Rebuild release deliverables into .tmp.nosync/dist/."
       # With immutable releases on, a published release takes no further file,

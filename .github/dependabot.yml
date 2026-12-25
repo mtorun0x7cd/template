@@ -1,10 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Mert Torun
 # SPDX-License-Identifier: MIT
 
-# Every repository keeps the github-actions block, which updates the pinned
-# actions. A project adds one block for each package ecosystem it carries (pip,
-# maven, npm, nuget, composer, ...); a finished project kept as a record keeps
-# the github-actions block alone.
+# TEMPLATE: add one block for each package ecosystem of the project; a finished
+# TEMPLATE: project kept as a record needs none.
 version: 2
 updates:
   - package-ecosystem: github-actions

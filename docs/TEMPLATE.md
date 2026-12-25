@@ -1,38 +1,49 @@
+<!--
+SPDX-FileCopyrightText: 2026 Mert Torun
+SPDX-License-Identifier: MIT
+-->
+
 # Using this template
 
-This repository is a project template. When you create a new repository from it, replace the placeholder tokens below and complete the setup steps. Tokens use the `{{UPPER_SNAKE}}` form and appear in `docs/README.template.md`, `docs/CITATION.template.cff`, `LICENSE` and `.github/ISSUE_TEMPLATE/config.yml`.
+This repository is a project template. In a new repository created from it, three kinds of places wait:
 
-## Placeholder tokens
+- **Placeholders**, the names in double braces listed below. They stand in `docs/README.template.md`, `docs/CITATION.template.cff`, `docs/social/social-card.svg` and `.github/ISSUE_TEMPLATE/config.yml`.
+- **Texts that speak of the template**, each between the comments `TEMPLATE BEGIN:` and `TEMPLATE END`. The first comment says what belongs there; write the text anew and remove both comments. What stands outside these marks is true of any repository and may stay.
+- **Comments that start with `TEMPLATE:`**. Each says what to add or to decide at its place; remove it once that is done.
 
-| Token | Meaning |
+`tools/setup.sh` names what is still open and exits with 0 when it finds nothing more; the workflow `template.yml` runs it on every push. It compares the repository with the template itself, which the first commit holds, since GitHub creates a repository from a template with a single commit of its files. Every file has to change but those the script lists as kept, and a text between the marks, or of a comment, counts as written anew once no six words of it in a row are left. In a repository of another owner, each line with the name, an address or an account of the author of the template has to change as well, except for copyright notices. Where the files of the template came into a repository in another way, commit them as they are before the first step.
+
+The script does not see everything. A sentence of the template passes where words were exchanged so that no six in a row are left; in a short sentence one word is enough. So does the stub of the build in other words. It cannot tell whether a new text is true either. Read the README, `SECURITY.md`, `CONTRIBUTING.md` and `ci.yml` once yourself before the last step.
+
+## Placeholders
+
+| Placeholder | Meaning |
 | --- | --- |
 | `{{PROJECT_NAME}}` | Human-readable project title. |
-| `{{TAGLINE}}` | One-line summary shown under the title. |
+| `{{TAGLINE}}` | One-line summary shown under the title, in the README and on the social card. |
 | `{{STATUS}}` | Status badge text: `WIP`, `Active` or `Inactive`, the three values of repostatus.org this template uses. `WIP` until a first stable, usable release; `Active` claims that release, so a repository holding only a design stays at `WIP`. |
 | `{{STATUS_SLUG}}` | The same status in lower case, `wip`, `active` or `inactive`; it completes the badge's link to repostatus.org. |
-| `{{YEAR}}` | The years of the work in `LICENSE`, as a comma-separated list: `2026`, or `2021, 2026` for work begun earlier. |
+| `{{PROGRAMME}}` | Degree programme of the author, for example `Computer Science & Engineering (Technische Informatik), TH Köln`; remove the whole row where the project has no academic context. |
 | `{{CONTEXT}}` | Course, thesis, or research context. |
 | `{{ABSTRACT}}` | Short abstract, in the README's Overview and in `CITATION.cff`. |
 | `{{KEYWORDS}}` | Citation keywords in `CITATION.cff`: replace the whole item `- "{{KEYWORDS}}"` by one quoted item per keyword. |
 | `{{REPO_SLUG}}` | Repository name, the `name` half of the `owner/name` slug; the owner is already fixed in the URLs. |
 
-The README skeleton also carries free-form section tokens filled with prose rather than short values: `{{FEATURE}}`, `{{ARCHITECTURE}}`, `{{TECH_STACK}}`, `{{TREE}}`, `{{GETTING_STARTED}}`, `{{DOCUMENTATION}}`, `{{REFERENCES}}`. The Programme row of its Context table names the author's degree programme; remove the row where the project has no academic context.
+The README skeleton also carries placeholders for whole sections, filled with prose: `{{FEATURE}}`, `{{ARCHITECTURE}}`, `{{TECH_STACK}}`, `{{TREE}}`, `{{GETTING_STARTED}}`, `{{DOCUMENTATION}}`, `{{REFERENCES}}`.
 
 `CITATION.cff` carries no `version` and no `date-released`. Add both at the first release, taken from its tag, and never before.
 
 The `affiliation` line of the citation skeleton names the university; keep it for work done there and remove it, with its comment, for independent work, which names no institution.
 
-Not every placeholder is tokenised. `SECURITY.md` and `CONTRIBUTING.md` are the template's own texts, and each of their sections opens with an HTML comment starting `TEMPLATE:` that says what to write there. `.editorconfig`, `.gitattributes` and `.gitignore` close with guidance comments, and the social card carries the template's own text. A `{{...}}` search does not find these, so the steps below name them explicitly.
-
 ## Setup steps
 
 1. Replace the README with the skeleton and put the citation skeleton in place: `git mv -f docs/README.template.md README.md` and `git mv docs/CITATION.template.cff CITATION.cff`. The template itself carries no `CITATION.cff`, so its page offers no citation of a template.
-2. Replace every `{{TOKEN}}` across `README.md`, `CITATION.cff`, `LICENSE` and `.github/ISSUE_TEMPLATE/config.yml`.
-3. Rewrite `SECURITY.md` and `CONTRIBUTING.md` as statements of fact about this project, section by section, and remove each `TEMPLATE:` comment once its section is written. Prune the trailing guidance comments in `.editorconfig`, `.gitattributes` and `.gitignore` to the toolchain actually present.
+2. Fill every placeholder in `README.md`, `CITATION.cff`, `docs/social/social-card.svg` and `.github/ISSUE_TEMPLATE/config.yml`, and give the years of the work in `LICENSE`: this year alone, or `2021, 2026` or `2021-2026` for work begun earlier.
+3. Write every text between `TEMPLATE BEGIN:` and `TEMPLATE END` anew and settle every comment that starts with `TEMPLATE:`. `SECURITY.md` and `CONTRIBUTING.md` become statements of fact about this project; `.editorconfig`, `.gitattributes` and `.gitignore` name the files of its toolchain. The text of the build follows in step 6.
 4. Set `{{STATUS}}` to `WIP`, `Active` or `Inactive` and `{{STATUS_SLUG}}` to match, and align `CONTRIBUTING.md`: a project in progress or active accepts contributions; an inactive one is kept as a record and takes corrections only.
-5. Rewrite the title, the description and the three lines of text in `docs/social/social-card.svg` for the project, render the card with `./docs/social/render.sh` (requires `rsvg-convert`), and commit the SVG and the PNG together. The README shows no banner; the card is only the preview image of links, uploaded in step 8.
+5. Render the social card with `./docs/social/render.sh` (requires `rsvg-convert`), and commit the SVG and the PNG together; until then the PNG is the card of the template. The README shows no banner; the card is only the preview image of links, uploaded in step 8.
 6. Add the project's package ecosystems to `.github/dependabot.yml` and the build and test steps to `.github/workflows/ci.yml`. A check the project adds goes into `tools/check.sh` as one more argument, so that a workstation and the workflows run it the same way.
-7. Confirm the licence. MIT is the default and is stated in `LICENSE`, the README badge, the README's Licence section, the `license:` field of `CITATION.cff`, the SPDX lines of the files, `REUSE.toml` and the licence text `LICENSES/MIT.txt`. A project under a different licence must change all of them and add its licence text to `LICENSES/`; the value is untokenised, so no `{{...}}` search catches a missed one, but `tools/check.sh reuse` refuses a licence without its text. Set the year of the `SPDX-FileCopyrightText` line in each file that carries one (`git grep -ln SPDX-FileCopyrightText`, and `REUSE.toml`) to the years of the project. A file the project adds carries its own SPDX lines, or an entry in `REUSE.toml` where it has no room for them.
+7. Confirm the licence. MIT is the default and is stated in `LICENSE`, the README badge, the README's Licence section, the `license:` field of `CITATION.cff`, the SPDX lines of the files, `REUSE.toml` and the licence text `LICENSES/MIT.txt`. A project under a different licence must change all of them and add its licence text to `LICENSES/`; `tools/check.sh reuse` refuses a licence without its text. Set the year of the `SPDX-FileCopyrightText` line in each file that carries one (`git grep -ln SPDX-FileCopyrightText`, and `REUSE.toml`) to the years of the project. A file the project adds carries its own SPDX lines, or an entry in `REUSE.toml` where it has no room for them.
 8. Configure the repository settings:
    - **Description:** one sentence on what the repository holds, without a dash. **Homepage:** `https://mtorun0x7cd.com` once that address answers over HTTPS, and empty until then. **Topics:** accurate ones only, at most 20.
    - **Social preview** (Settings, General): upload `docs/social/social-card.png`.
@@ -44,4 +55,4 @@ Not every placeholder is tokenised. `SECURITY.md` and `CONTRIBUTING.md` are the 
    - **Actions** (Settings, Actions, General): require actions to be pinned to a full-length commit SHA; workflow permissions read-only; workflows may not create or approve pull requests; fork pull requests from every outside contributor need approval; artifacts and logs are kept for 14 days.
    - **Commits:** messages follow Conventional Commits, in English and ASCII, and are signed. `cliff.toml` lists them by type as release notes: `git cliff --unreleased --strip header` before a tag, `git cliff --latest --strip header` after it.
 9. On a machine without git hooks of its own, enable the pre-commit secret scan in the clone with `git config core.hooksPath .githooks` (requires the `gitleaks` CLI). The setting takes the place of any `core.hooksPath` set for the whole machine: where one is set, its hooks no longer run in this clone, so leave the step out. The scan uses the default rules of gitleaks. Only a project that discloses a demo credential needs a `.gitleaks.toml`, which extends the default rules and excuses that one value.
-10. Delete this file. Then `tools/check.sh setup` must exit with 0: it fails while a skeleton or this file is present, or while any file carries a `{{TOKEN}}`, a `TEMPLATE:` comment or the name of the template; its pattern matches no GitHub Actions expression such as `${{ github.ref }}`. The workflow `checks.yml` runs the same check on every push of a repository created from the template, and `tools/check.sh` without an argument runs every check of the repository.
+10. Run `tools/setup.sh`. It exits with 1 and names each file and each line while it finds anything of the template. Once it exits with 0 and you have read your texts, run the command it prints: it removes the setup files, which a finished repository does not need: this one, the script, the tests of the scripts, and the workflow that runs both. `tools/check.sh` stays and runs every check of the repository.

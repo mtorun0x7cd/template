@@ -8,12 +8,7 @@
 #
 #   tools/check.sh markdown   lint the Markdown files with markdownlint-cli2 and
 #                             the rules of .markdownlint.jsonc (needs npx)
-#   tools/check.sh readme     README.md carries no {{TOKEN}} placeholder
-#   tools/check.sh setup      a repository created from the template keeps no
-#                             placeholder, no TEMPLATE: comment, no setup file
-#                             and no link to the template; skipped (3) in the
-#                             template itself
-#   tools/check.sh citation   the citation file holds schema 1.2.0, as
+#   tools/check.sh citation   every citation file (*.cff) holds schema 1.2.0, as
 #                             cffconvert validates it and as a plain YAML loader
 #                             reads it (needs cffconvert and PyYAML in $PYTHON)
 #   tools/check.sh reuse      every file carries its licence and copyright, as
@@ -40,16 +35,6 @@ GITLEAKS=${GITLEAKS:-gitleaks}
 
 cd "$(dirname "$0")/.." || exit 2
 
-# The name of this repository on GitHub: from the workflow, or else from the
-# address of the remote origin.
-repository_name() {
-    if [ -n "${GITHUB_REPOSITORY:-}" ]; then
-        printf '%s\n' "$GITHUB_REPOSITORY"
-        return
-    fi
-    git remote get-url origin 2>/dev/null | sed -E 's#^.*github\.com[:/]##; s#\.git$##'
-}
-
 # npx also exits 1 when it cannot fetch or start the tool, so an exit code
 # counts only once the pinned markdownlint-cli2 has printed its banner, which
 # opens its standard output.
@@ -75,55 +60,20 @@ check_markdown() {
     esac
 }
 
-# grep exits 0 on a match, 1 on none and 2 on an error.
-check_readme() {
-    local rc=0
-    grep -nE '\{\{[A-Z0-9_]+\}\}' README.md || rc=$?
-    case $rc in
-        0) echo "readme: README.md carries the placeholders above" >&2; return 1 ;;
-        1) echo "readme: README.md carries no placeholder"; return 0 ;;
-        *) echo "readme: grep failed with exit code $rc" >&2; return 2 ;;
-    esac
-}
-
-# This file names the three patterns it searches for, and checks.yml names the
-# template in its condition, so both are left out of the search.
-check_setup() {
-    if [ "$(repository_name)" = "mtorun0x7cd/template" ]; then
-        echo "setup: skipped, this is the template itself"
-        return 3
-    fi
-    local status=0 path rc=0
-    for path in docs/TEMPLATE.md docs/README.template.md docs/CITATION.template.cff; do
-        if [ -e "$path" ]; then
-            echo "setup: $path is still present" >&2
-            status=1
-        fi
-    done
-    git grep -nIE '\{\{[A-Z0-9_]+\}\}|TEMPLATE:|mtorun0x7cd/template' -- \
-        ':(exclude)tools/check.sh' ':(exclude).github/workflows/checks.yml' || rc=$?
-    case $rc in
-        0) echo "setup: the lines above still carry template text" >&2; status=1 ;;
-        1) ;;
-        *) echo "setup: git grep failed with exit code $rc" >&2; return 2 ;;
-    esac
-    if [ "$status" -eq 0 ]; then
-        echo "setup: no placeholder and no template text is left"
-    fi
-    return "$status"
-}
-
 # cffconvert refuses a key given twice, which a plain YAML loader passes over;
 # a plain YAML loader turns an unquoted date into a date object, which the
 # schema refuses, while cffconvert reads it as text. This check therefore reads
-# the file both ways. The template carries its skeleton at
-# docs/CITATION.template.cff and no CITATION.cff.
+# the file both ways.
 check_citation() {
-    local cff=CITATION.cff
-    if [ ! -f "$cff" ]; then
-        cff=docs/CITATION.template.cff
+    local file files=()
+    while IFS= read -r -d '' file; do
+        [ -f "$file" ] && files+=("$file")
+    done < <(git ls-files -z --cached --others --exclude-standard -- '*.cff')
+    if [ "${#files[@]}" -eq 0 ]; then
+        echo "citation: git lists no citation file; nothing was checked" >&2
+        return 2
     fi
-    "$PYTHON" -B - "$cff" <<'PYEOF'
+    "$PYTHON" -B - "${files[@]}" <<'PYEOF'
 import json
 import pathlib
 import sys
@@ -137,29 +87,26 @@ except ImportError as error:
     print(f"citation: {error}; nothing was checked", file=sys.stderr)
     sys.exit(2)
 
-path = pathlib.Path(sys.argv[1])
 schema_file = pathlib.Path(cffconvert.__file__).parent / "schemas" / "1.2.0" / "schema.json"
 try:
     schema = json.loads(schema_file.read_text(encoding="utf-8"))
-    text = path.read_text(encoding="utf-8")
-    data = yaml.safe_load(text)
-except (OSError, ValueError, yaml.YAMLError) as error:
+    texts = {path: pathlib.Path(path).read_text(encoding="utf-8") for path in sys.argv[1:]}
+except (OSError, ValueError) as error:
     print(f"citation: {error}; nothing was checked", file=sys.stderr)
     sys.exit(2)
-try:
-    cffconvert.Citation(text).validate()
-except jsonschema.ValidationError as error:
-    print(f"citation: cffconvert: {path} breaks its schema: {error.message}", file=sys.stderr)
-    sys.exit(1)
-except (YAMLError, ValueError) as error:
-    print(f"citation: cffconvert cannot read {path}: {getattr(error, 'problem', None) or error}", file=sys.stderr)
-    sys.exit(1)
-try:
-    jsonschema.validate(data, schema)
-except jsonschema.ValidationError as error:
-    print(f"citation: {path} breaks schema 1.2.0 as a plain YAML loader reads it: {error.message}", file=sys.stderr)
-    sys.exit(1)
-print(f"citation: {path} holds schema 1.2.0, as cffconvert validates it and as a plain YAML loader reads it")
+
+status = 0
+for path, text in texts.items():
+    try:
+        cffconvert.Citation(text).validate()
+        jsonschema.validate(yaml.safe_load(text), schema)
+    except (jsonschema.ValidationError, YAMLError, yaml.YAMLError, ValueError) as error:
+        reason = getattr(error, "message", None) or getattr(error, "problem", None) or error
+        print(f"citation: {path} breaks schema 1.2.0: {reason}", file=sys.stderr)
+        status = 1
+    else:
+        print(f"citation: {path} holds schema 1.2.0, as cffconvert validates it and as a plain YAML loader reads it")
+sys.exit(status)
 PYEOF
     local rc=$?
     case $rc in
@@ -226,7 +173,7 @@ check_secrets() {
 
 run_all() {
     local worst=0 ran=0 name rc
-    for name in markdown readme setup citation reuse secrets; do
+    for name in markdown citation reuse secrets; do
         rc=0
         "check_$name" || rc=$?
         echo "== $name: exit $rc"
@@ -246,12 +193,12 @@ run_all() {
 }
 
 if [ "$#" -gt 1 ]; then
-    echo "usage: tools/check.sh [markdown|readme|setup|citation|reuse|secrets|all]" >&2
+    echo "usage: tools/check.sh [markdown|citation|reuse|secrets|all]" >&2
     exit 2
 fi
 case "${1:-all}" in
-    markdown|readme|setup|citation|reuse|secrets) "check_$1" ;;
+    markdown|citation|reuse|secrets) "check_$1" ;;
     all) run_all ;;
-    *) echo "usage: tools/check.sh [markdown|readme|setup|citation|reuse|secrets|all]" >&2
+    *) echo "usage: tools/check.sh [markdown|citation|reuse|secrets|all]" >&2
        exit 2 ;;
 esac

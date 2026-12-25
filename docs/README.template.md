@@ -22,7 +22,7 @@ SPDX-License-Identifier: MIT
 | Field | Value |
 | --- | --- |
 | Author | Mert Torun, M.Sc. |
-| Programme | Computer Science & Engineering (Technische Informatik), TH Köln |
+| Programme | {{PROGRAMME}} |
 | Context | {{CONTEXT}} |
 
 ## Features

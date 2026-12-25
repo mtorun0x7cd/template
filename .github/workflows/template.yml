@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 Mert Torun
+# SPDX-License-Identifier: MIT
+
+name: Template
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Fails in a new repository until its setup is complete. The last step of
+  # docs/TEMPLATE.md removes this workflow with the other setup files.
+  setup:
+    name: Setup
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      # The check compares the repository with the commit that began it.
+      - name: Check out the repository with its history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that nothing of the template is left
+        run: tools/setup.sh
+
+  # The scripts are tested where they are maintained.
+  tests:
+    name: Tests of the scripts
+    if: github.repository == 'mtorun0x7cd/template'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the tests
+        run: tools/test.sh

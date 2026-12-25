@@ -5,17 +5,9 @@ version = 1
 # carries its own SPDX-FileCopyrightText and SPDX-License-Identifier lines, and
 # the licence texts stand in LICENSES/. tools/check.sh reuse checks the whole.
 
-# The security policy, the contribution notes and the setup instructions.
+# The security policy and the contribution notes.
 [[annotations]]
-path = ["SECURITY.md", "CONTRIBUTING.md", "docs/TEMPLATE.md"]
-precedence = "override"
-SPDX-FileCopyrightText = "2026 Mert Torun"
-SPDX-License-Identifier = "MIT"
-
-# The citation metadata, in the template as a skeleton and in a repository
-# created from it under its own name.
-[[annotations]]
-path = ["CITATION.cff", "docs/CITATION.template.cff"]
+path = ["SECURITY.md", "CONTRIBUTING.md"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Mert Torun"
 SPDX-License-Identifier = "MIT"

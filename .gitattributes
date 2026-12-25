@@ -26,5 +26,4 @@ docs/**       linguist-documentation
 tools/**      -linguist-detectable
 .githooks/*   -linguist-detectable
 
-# Add source/binary rules for the languages and assets actually present, and
-# remove any rule whose glob matches no tracked file.
+# TEMPLATE: add the source and binary files of the project's languages.

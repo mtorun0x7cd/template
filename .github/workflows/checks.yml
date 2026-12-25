@@ -33,8 +33,6 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check cffconvert==2.0.0 PyYAML==6.0.3
 
-      # The template carries its skeleton at docs/CITATION.template.cff and no
-      # CITATION.cff; a project carries CITATION.cff after setup step 1.
       - name: Validate the citation file with cffconvert and through a plain YAML loader
         env:
           PYTHON: ${{ runner.temp }}/venv/bin/python
@@ -59,26 +57,3 @@ jobs:
         env:
           REUSE: ${{ runner.temp }}/venv/bin/reuse
         run: tools/check.sh reuse
-
-  placeholders:
-    name: Placeholders
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # The start page is the first thing a visitor reads; no placeholder of
-      # the skeleton may reach it, in the template or in a repository made
-      # from it.
-      - name: Check that README.md carries no placeholder
-        run: tools/check.sh readme
-
-      # In a repository created from the template, the setup is done once
-      # docs/TEMPLATE.md and the skeletons are gone and no file carries a
-      # placeholder, a TEMPLATE marker or the name of the template.
-      - name: Check that the setup of a new repository is complete
-        if: github.repository != 'mtorun0x7cd/template'
-        run: tools/check.sh setup
