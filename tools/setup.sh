@@ -29,7 +29,8 @@
 #
 # In the template itself a text that speaks of the template has to stand between
 # those marks, unless the setup removes its file. A new text or a new file is
-# therefore covered without an entry here.
+# therefore covered without an entry here. The table of files in README.md has to
+# name every file, by itself or by its folder, and nothing that is gone.
 #
 # Exit status: 0 the check holds; 1 a finding; 2 a tool error, so that nothing
 # was checked. This script writes nothing. It needs git and perl.
@@ -167,6 +168,21 @@ if [ "$repository" = "$owner/template" ]; then
     for path in "${kept[@]}"; do
         [ -f "$path" ] || finding "$path is listed as kept, but does not exist"
     done
+    # shellcheck disable=SC2016 # the backticks are those of Markdown
+    table=$(sed -nE 's/^\| (`[^|]+`) \|.*/\1/p' README.md | tr -d ' `' | tr ',' '\n')
+    for path in $table; do
+        [ -e "$path" ] || finding "README.md lists $path, which does not exist"
+    done
+    while IFS= read -r path; do
+        entry=$path
+        until grep -qxF -e "$entry" <<<"$table"; do
+            entry=${entry%/}
+            case $entry in
+                */*) entry=${entry%/*}/ ;;
+                *) finding "README.md does not list $path"; break ;;
+            esac
+        done
+    done < <(git ls-files --cached --others --exclude-standard)
     [ "$(search -ohE "$wordmark" | sort -u | grep -c .)" -eq 2 ] ||
         finding "tools/setup.sh does not know the shapes of the wordmark in docs/social/social-card.svg"
     lines=$(search -n '' | perl -e "$outside_marks") || stop "the texts could not be read"

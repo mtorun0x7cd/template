@@ -117,6 +117,8 @@ expect 1 'setup: the template speaks of itself outside the marks' "$template" \
 expect 1 'setup: a text of the template without its end mark' "$template" \
     "replace SECURITY.md '<!-- TEMPLATE END -->' ''"
 expect 1 'setup: the list of kept files names one that is gone' "$template" 'git mv cliff.toml notes.toml'
+expect 1 'setup: README.md does not list a new file' "$template" 'cp cliff.toml notes.toml'
+expect 1 'setup: README.md lists a file that is gone' "$template" 'git rm -q -f .editorconfig'
 expect 1 'setup: a placeholder on the page of the template' "$template" "echo '{{TAGLINE}}' >>README.md"
 expect 1 'setup: a placeholder the guide does not list' "$template" "echo '{{OTHER}}' >>docs/README.template.md"
 expect 1 'setup: a new repository, untouched' "$project"
