@@ -249,8 +249,9 @@ case $? in
     2) stop "${card%%;*}" ;;
 esac
 
-# A copyright notice may stay: a file taken over unchanged is still the work of
-# its author. So may a link to the template, unless this repository has its name.
+# A copyright notice may stay, because each file began as the work of its author;
+# step 7 of docs/TEMPLATE.md says where another one joins it. So may a link to the
+# template, unless this repository has its name.
 # A given name or a surname alone is the author's until a notice of someone else
 # carries it as well.
 if [ "${repository%%/*}" != "$owner" ]; then
