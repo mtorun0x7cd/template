@@ -1,19 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  SPDX-FileCopyrightText: 2026 Mert Torun
+  SPDX-FileCopyrightText: Mert Torun
   SPDX-License-Identifier: MIT
 
   Social card of this repository, 1280 x 640. render.sh writes social-card.png
-  from this file.
+  from this file. The lines of text are set in IBM Plex Sans and IBM Plex Mono;
+  the shapes are the hills and the wordmark mtorun0x7cd.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="card-title card-desc">
   <title id="card-title">{{PROJECT_NAME}}</title>
   <desc id="card-desc">{{TAGLINE}}. github.com/mtorun0x7cd/{{REPO_SLUG}}</desc>
-  <rect width="1280" height="640" fill="#FFFFFF"/>
-  <rect x="0" y="0" width="24" height="640" fill="#2563EB"/>
-  <g font-family="Inter, Helvetica, Arial, sans-serif">
-    <text x="112" y="276" font-size="76" font-weight="700" fill="#0F172A">{{PROJECT_NAME}}</text>
-    <text x="112" y="372" font-size="40" font-weight="400" fill="#475569">{{TAGLINE}}</text>
-    <text x="112" y="444" font-size="40" font-weight="500" fill="#1D4ED8">github.com/mtorun0x7cd/{{REPO_SLUG}}</text>
+  <rect width="1280" height="640" fill="#1a2230"/>
+  <g shape-rendering="crispEdges">
+    <path fill="#2c4363" d="M180 560h420v10h-420z M880 560h120v10h-120z M1180 560h100v10h-100z M150 570h480v10h-480z M850 570h180v10h-180z
+      M1150 570h130v10h-130z M140 580h500v10h-500z M840 580h200v10h-200z M1140 580h140v10h-140z M130
+      590h520v10h-520z M830 590h220v10h-220z M1130 590h150v10h-150z M100 600h580v10h-580z M800 600h280v10h-280z
+      M1100 600h180v10h-180z M0 610h1280v30h-1280z"/>
+    <path fill="#e6e4df" d="M80 70h10v5h-10z M95 70h5v5h-5z M80 75h5v20h-5z M90 75h5v20h-5z M100 75h5v20h-5z M115 60h5v10h-5z M110
+      70h20v5h-20z M115 75h5v15h-5z M130 85h5v5h-5z M120 90h10v5h-10z M145 70h15v5h-15z M140 75h5v15h-5z M160
+      75h5v15h-5z M145 90h15v5h-15z M170 70h5v5h-5z M180 70h10v5h-10z M170 75h10v5h-10z M190 75h5v5h-5z M170
+      80h5v15h-5z M200 70h5v20h-5z M220 70h5v15h-5z M215 85h10v5h-10z M205 90h10v5h-10z M220 90h5v5h-5z M230
+      70h5v5h-5z M240 70h10v5h-10z M230 75h10v5h-10z M250 75h5v20h-5z M230 80h5v15h-5z"/>
+    <path fill="#60a5fa" d="M265 60h15v5h-15z M260 65h5v15h-5z M280 65h5v5h-5z M275 70h10v5h-10z M270 75h5v5h-5z M280 75h5v15h-5z M260
+      80h10v5h-10z M260 85h5v5h-5z M265 90h15v5h-15z M290 70h5v5h-5z M310 70h5v5h-5z M295 75h5v5h-5z M305 75h5v5h-5z
+      M300 80h5v5h-5z M295 85h5v5h-5z M305 85h5v5h-5z M290 90h5v5h-5z M310 90h5v5h-5z M320 60h25v5h-25z M340
+      65h5v5h-5z M335 70h5v5h-5z M330 75h5v5h-5z M325 80h5v15h-5z M355 70h20v5h-20z M350 75h5v15h-5z M355
+      90h20v5h-20z M400 60h5v10h-5z M385 70h20v5h-20z M380 75h5v15h-5z M400 75h5v15h-5z M385 90h20v5h-20z"/>
   </g>
+  <text x="77" y="404" font-family="IBM Plex Sans" font-size="70" font-weight="600" fill="#e6e4df">{{PROJECT_NAME}}</text>
+  <text x="80" y="470" font-family="IBM Plex Sans" font-size="35" fill="#a8a59f">{{TAGLINE}}</text>
+  <text x="80" y="524" font-family="IBM Plex Mono" font-size="31" fill="#60a5fa">github.com/mtorun0x7cd/{{REPO_SLUG}}</text>
 </svg>

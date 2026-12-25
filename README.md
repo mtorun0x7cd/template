@@ -38,7 +38,7 @@ A GitHub repository template for my projects. A repository created from it start
 | `.githooks/pre-commit` | a gitleaks scan of the staged changes, enabled per clone | kept |
 | `cliff.toml` | the git-cliff configuration that lists the commits by type as release notes | kept |
 | `.editorconfig`, `.gitattributes`, `.gitignore`, `.markdownlint.jsonc` | editor, git and Markdown lint configuration | trimmed to the toolchain |
-| `docs/social/` | the social card of this template as PNG, the skeleton of a card as SVG, and `render.sh`, which renders it with rsvg-convert | the skeleton filled and rendered |
+| `docs/social/` | the social card of this template as PNG, the skeleton of a card as SVG, `render.sh`, which renders it with rsvg-convert, and the three fonts of IBM Plex it is set in, 379 kB | the skeleton filled and rendered |
 
 <!-- TEMPLATE END -->
 
@@ -69,7 +69,7 @@ A fourth workflow, `template.yml`, runs `tools/setup.sh`. In a repository create
 
 ## Licence
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). The fonts in `docs/social/fonts/` are IBM Plex, under the [SIL Open Font License 1.1](LICENSES/OFL-1.1.txt).
 
 ## Contact
 

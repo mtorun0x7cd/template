@@ -51,8 +51,13 @@ kept=(
     .markdownlint.jsonc
     LICENSE
     LICENSES/MIT.txt
+    LICENSES/OFL-1.1.txt
     REUSE.toml
     cliff.toml
+    docs/social/fonts/IBMPlexMono-Regular.otf
+    docs/social/fonts/IBMPlexSans-Regular.otf
+    docs/social/fonts/IBMPlexSans-SemiBold.otf
+    docs/social/fonts/fonts.conf
     docs/social/render.sh
     tools/check.sh
     tools/package.json

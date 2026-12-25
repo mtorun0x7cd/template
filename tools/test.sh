@@ -8,9 +8,9 @@
 #
 #   tools/test.sh
 #
-# Needs git, perl, tar and the tools of tools/check.sh but gitleaks, which a
-# stand-in replaces. The copies lie in a temporary folder that is removed at the
-# end.
+# Needs git, perl, tar, rsvg-convert and the tools of tools/check.sh but gitleaks,
+# which a stand-in replaces. The copies lie in a temporary folder that is removed
+# at the end.
 #
 # Exit status: 0 every case gave its exit code; 1 at least one did not; 2 a tool
 # error, so that nothing was tested.
@@ -168,6 +168,10 @@ expect 2 'setup: an index that git cannot read' "$project" 'complete && echo bro
 expect 2 'setup: no guide that lists the placeholders' "$project" 'git rm -q docs/TEMPLATE.md'
 
 expect 1 'card: the skeleton is not rendered before it is filled' 'docs/social/render.sh'
+expect 0 'card: rendered in a home folder without fonts' \
+    "env -i PATH=\"\$PATH\" HOME=\"\$PWD\" docs/social/render.sh && ! git diff --quiet -- docs/social/social-card.png" fill
+expect 2 'card: a font is missing' 'docs/social/render.sh' \
+    'fill && git rm -q docs/social/fonts/IBMPlexMono-Regular.otf'
 
 expect 0 'markdown: the repository as it is' 'tools/check.sh markdown'
 expect 0 'markdown: an error in folders git ignores' 'tools/check.sh markdown' \

@@ -65,7 +65,7 @@ See [`SECURITY.md`](SECURITY.md) for the security policy and how to report a vul
 
 ## Licence
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). The fonts in `docs/social/fonts/` are IBM Plex, under the [SIL Open Font License 1.1](LICENSES/OFL-1.1.txt).
 
 ## Contact
 

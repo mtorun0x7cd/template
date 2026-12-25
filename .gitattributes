@@ -6,6 +6,7 @@
 
 # Binary assets.
 *.png  binary
+*.otf  binary
 
 # The social card and its render script are documentation; the check script
 # and the hook are tooling of the repository. None of them counts as its code.
