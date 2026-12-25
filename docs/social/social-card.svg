@@ -4,18 +4,20 @@
   SPDX-License-Identifier: MIT
 
   Social card of this repository, 1280 x 640. render.sh writes social-card.png
-  from this file. The lines of text are set in IBM Plex Sans and IBM Plex Mono;
-  the shapes are the hills and the wordmark mtorun0x7cd.
+  from this file. The lines of text are set in IBM Plex Sans and IBM Plex Mono.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="card-title card-desc">
   <title id="card-title">{{PROJECT_NAME}}</title>
   <desc id="card-desc">{{TAGLINE}}. github.com/mtorun0x7cd/{{REPO_SLUG}}</desc>
   <rect width="1280" height="640" fill="#1a2230"/>
-  <g shape-rendering="crispEdges">
+  <g id="hills" shape-rendering="crispEdges">
     <path fill="#2c4363" d="M180 560h420v10h-420z M880 560h120v10h-120z M1180 560h100v10h-100z M150 570h480v10h-480z M850 570h180v10h-180z
       M1150 570h130v10h-130z M140 580h500v10h-500z M840 580h200v10h-200z M1140 580h140v10h-140z M130
       590h520v10h-520z M830 590h220v10h-220z M1130 590h150v10h-150z M100 600h580v10h-580z M800 600h280v10h-280z
       M1100 600h180v10h-180z M0 610h1280v30h-1280z"/>
+  </g>
+  <!-- The name mtorun0x7cd, drawn as shapes. -->
+  <g id="wordmark" shape-rendering="crispEdges">
     <path fill="#e6e4df" d="M80 70h10v5h-10z M95 70h5v5h-5z M80 75h5v20h-5z M90 75h5v20h-5z M100 75h5v20h-5z M115 60h5v10h-5z M110
       70h20v5h-20z M115 75h5v15h-5z M130 85h5v5h-5z M120 90h10v5h-10z M145 70h15v5h-15z M140 75h5v15h-5z M160
       75h5v15h-5z M145 90h15v5h-15z M170 70h5v5h-5z M180 70h10v5h-10z M170 75h10v5h-10z M190 75h5v5h-5z M170

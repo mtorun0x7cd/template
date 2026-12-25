@@ -65,15 +65,19 @@ complete() {
     fill && replace LICENSE '(c) 2026' "(c) $(date +%Y)" && echo example >docs/social/social-card.png
 }
 
-# Puts the details of another owner in place of the author's, but for the
-# copyright lines of the files.
-hand_over() {
-    local file
-    while IFS= read -r file; do
-        perl -pi -e 's/mtorun0x7cd/alice/g; s/0009-0003-7932-9043/0000-0002-1825-0097/g;
-            s/Mert Torun|Torun/Alice Example/ if !/SPDX/' "$file"
-    done < <(git grep -lE 'mtorun0x7cd|0009-0003-7932-9043|Torun' -- . ':(exclude)docs/TEMPLATE.md' \
-        ':(exclude)tools' ':(exclude).github/workflows/template.yml')
+# What another owner does who changes the lines the check names and no other: the
+# details, the notice in LICENSE and the wordmark, which is taken off the card.
+hand_over() { # [<given name> <surname>]
+    local given=${1:-Alice} surname=${2:-Example} path line
+    replace LICENSE 'Mert Torun' "$given $surname" || return 1
+    GITHUB_REPOSITORY=alice/example tools/setup.sh >"$work/named" 2>&1
+    while IFS=: read -r path line _; do
+        [ ! -f "$path" ] || GIVEN=$given SURNAME=$surname LINE=$line perl -pi -e 'if ($. == $ENV{LINE}) {
+            s/mtorun0x7cd/alice/g; s/0009-0003-7932-9043/0000-0002-1825-0097/g;
+            s/\bMert\b/$ENV{GIVEN}/g; s/\bTorun\b/$ENV{SURNAME}/g }' "$path"
+    done <"$work/named"
+    ! grep -q 'draws the wordmark' "$work/named" ||
+        perl -0pi -e 's/ *<g id="wordmark".*?<\/g>\n//s' docs/social/social-card.svg
 }
 
 # Puts the commit that holds the files of the template in place of the first one.
@@ -158,6 +162,20 @@ expect 0 'setup: another licence, with the notice of its own author' "$project" 
     "complete && echo ' Copyright (C) 2007 Free Software Foundation, Inc.' >LICENSE"
 expect 1 'setup: another owner, the details of the author kept' "$other" complete
 expect 0 'setup: another owner, the details replaced' "$other" 'complete && hand_over'
+expect 1 'setup: another owner, the given name of the author kept' "$other" \
+    "complete && hand_over && perl -pi -e 's/(given-names: ).*/\${1}Mert/' CITATION.cff"
+expect 1 'setup: another owner, the wordmark of the author kept' "$other" \
+    'complete && hand_over && git show HEAD:docs/social/social-card.svg | grep "M80 70h10v5h-10z" >docs/mark.svg'
+expect 0 'setup: another owner whose name holds that of the author' "$other" 'complete && hand_over Torunn Hansen'
+expect 0 'setup: another owner of the same surname' "$other" 'complete && hand_over Ada Torun'
+expect 0 'setup: another owner of the same given name' "$other" 'complete && hand_over Mert Example'
+expect 0 'setup: another owner, a link to the template' "$other" \
+    "complete && hand_over && echo 'Begun from https://github.com/mtorun0x7cd/template.' >>README.md"
+expect 1 'setup: another owner, an address of the author that begins like that link' "$other" \
+    "complete && hand_over && echo 'https://github.com/mtorun0x7cd/template-engine' >>README.md"
+expect 1 'setup: another owner, a repository of the same name as the template' \
+    'GITHUB_REPOSITORY=alice/template tools/setup.sh' \
+    "complete && hand_over && echo 'https://github.com/mtorun0x7cd/template' >>README.md"
 expect 1 'setup: another owner, LICENSE names the author alone' "$other" \
     "complete && hand_over && replace LICENSE 'Alice Example' 'Mert Torun'"
 expect 2 'setup: the owner is not known' 'tools/setup.sh' complete

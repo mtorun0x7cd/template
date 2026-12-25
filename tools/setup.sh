@@ -19,7 +19,8 @@
 #   - LICENSE is there and, as long as it is the MIT License, its years cover the
 #     one in which the repository begins;
 #   - in a repository of another owner, no line but a copyright notice carries the
-#     name, an address or an account of the author of the template.
+#     name, an address or an account of the author of the template, and no file
+#     draws his wordmark.
 #
 # A sentence of the template with single words exchanged passes, as soon as no six
 # words of it in a row are left.
@@ -65,9 +66,11 @@ kept=(
 )
 
 # The author of the template: his account, which his addresses carry as well, his
-# ORCID and his surname.
+# ORCID and his name; and the first shapes of each half of his wordmark, which is
+# drawn, so that no search for the name finds it.
 owner=mtorun0x7cd
-author="$owner|0009-0003-7932-9043|Torun"
+author="$owner|0009-0003-7932-9043|Mert Torun([^[:alpha:]]|$)"
+wordmark='M80 70h10v5h-10z M95 70h5v5h-5z|M265 60h15v5h-15z M260 65h5v15h-5z'
 
 status=0
 finding() {
@@ -162,6 +165,8 @@ if [ "$repository" = "$owner/template" ]; then
     for path in "${kept[@]}"; do
         [ -f "$path" ] || finding "$path is listed as kept, but does not exist"
     done
+    [ "$(search -ohE "$wordmark" | sort -u | grep -c .)" -eq 2 ] ||
+        finding "tools/setup.sh does not know the shapes of the wordmark in docs/social/social-card.svg"
     lines=$(search -n '' | perl -e "$outside_marks") || stop "the texts could not be read"
     if [ -n "$lines" ]; then
         printf '%s\n' "$lines" >&2
@@ -217,13 +222,25 @@ while read -r _ _ blob path; do
 done < <(git ls-tree -r "$template")
 
 # A copyright notice may stay: a file taken over unchanged is still the work of
-# its author. So may a link to the template.
+# its author. So may a link to the template, unless this repository has its name.
+# A given name or a surname alone is the author's until a notice of someone else
+# carries it as well.
 if [ "${repository%%/*}" != "$owner" ]; then
-    details=$(search -nE "$author" | grep -vE "SPDX-FileCopyrightText|:[0-9]+: *Copyright |$owner/template")
+    allowed='SPDX-FileCopyrightText|:[0-9]+: *Copyright '
+    [ "${repository#*/}" = template ] || allowed="$allowed|$owner/template([^-_[:alnum:]]|$)"
+    others=$(search -hE 'SPDX-FileCopyrightText|^ *Copyright ' | grep -vE "$author")
+    named=$author
+    for name in Mert Torun; do
+        grep -qw "$name" <<<"$others" || named="$named|(^|[^[:alpha:]])$name([^[:alpha:]]|$)"
+    done
+    details=$(search -nE "$named" | grep -vE "$allowed")
     if [ -n "$details" ]; then
         printf '%s\n' "$details" >&2
         finding "the lines above carry the name, an address or an account of the author of the template; put yours there"
     fi
+    drawn=$(search -lE "$wordmark")
+    [ -z "$drawn" ] ||
+        finding "${drawn//$'\n'/, } draws the wordmark $owner; remove the group \"wordmark\" or draw yours there"
 fi
 
 # Another licence than the MIT License has a notice of its own form, or none.
