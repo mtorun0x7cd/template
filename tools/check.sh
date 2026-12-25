@@ -14,6 +14,10 @@
 #                             reads it (needs cffconvert and PyYAML in $PYTHON)
 #   tools/check.sh reuse      every file carries its licence and copyright, as
 #                             REUSE 3.3 defines it (needs reuse, or $REUSE)
+#   tools/check.sh card       docs/social/social-card.png is the picture that
+#                             docs/social/render.sh made of the SVG beside it, as
+#                             both are now (needs shasum); skipped (3) without the
+#                             SVG, or while it carries placeholders
 #   tools/check.sh secrets    gitleaks finds no secret in the history, with its
 #                             default rules, or those of a .gitleaks.toml of the
 #                             repository (needs gitleaks, or $GITLEAKS, and a
@@ -167,6 +171,26 @@ check_reuse() {
     esac
 }
 
+# The card is uploaded by hand, and nothing else shows that it lags behind its SVG.
+# Comparing what render.sh recorded needs no librsvg here.
+check_card() {
+    local record
+    if [ ! -f docs/social/social-card.svg ] || grep -q '{{' docs/social/social-card.svg; then
+        echo "card: skipped, docs/social/ holds no SVG of a card, or its skeleton"
+        return 3
+    fi
+    if ! command -v shasum >/dev/null 2>&1; then
+        echo "card: shasum is not installed; nothing was compared" >&2
+        return 2
+    fi
+    record=$(cat docs/social/social-card.sha256 2>/dev/null)
+    if [ "$(cd docs/social && shasum -a 256 social-card.svg social-card.png 2>/dev/null)" != "$record" ]; then
+        echo "card: docs/social/social-card.png is not the picture of its SVG as both are now; run docs/social/render.sh" >&2
+        return 1
+    fi
+    echo "card: docs/social/social-card.png is the picture of its SVG"
+}
+
 # gitleaks also exits 0 when it has read no commit, scans the history of a
 # repository around this folder when the folder is none itself, and reads only
 # what a shallow clone holds, so all three are refused before it runs. It
@@ -254,7 +278,7 @@ check_release() {
 
 run_all() {
     local worst=0 ran=0 name rc
-    for name in markdown citation reuse secrets release; do
+    for name in markdown citation reuse card secrets release; do
         rc=0
         "check_$name" || rc=$?
         echo "== $name: exit $rc"
@@ -274,8 +298,8 @@ run_all() {
 }
 
 case "$#:${1:-all}" in
-    1:markdown|1:citation|1:reuse|1:secrets|1:release) "check_$1" ;;
+    1:markdown|1:citation|1:reuse|1:card|1:secrets|1:release) "check_$1" ;;
     0:all|1:all) run_all ;;
-    *) echo "usage: tools/check.sh [markdown|citation|reuse|secrets|release|all|--help]" >&2
+    *) echo "usage: tools/check.sh [markdown|citation|reuse|card|secrets|release|all|--help]" >&2
        exit 2 ;;
 esac

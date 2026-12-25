@@ -30,7 +30,7 @@ A GitHub repository template for my projects. A repository created from it start
 | `SECURITY.md` | the security policy of this template, in five sections | rewritten for the project |
 | `CONTRIBUTING.md` | how to report, propose and check a change, and how to make a release | rewritten for the project |
 | `.github/ISSUE_TEMPLATE/` | an issue form for factual corrections beside the blank issue, and a link to the security policy | the repository name filled |
-| `.github/workflows/` | `ci.yml`, a build job as a stub and a release job, which publishes the files of the build with the message of the signed tag as the notes, once the files on GitHub match the build; `docs.yml`, Markdown lint; `checks.yml`, citation metadata and licensing information; `secret-scan.yml`, gitleaks over the history | build and test steps added to `ci.yml` |
+| `.github/workflows/` | `ci.yml`, a build job as a stub and a release job, which publishes the files of the build with the message of the signed tag as the notes, once the files on GitHub match the build; `docs.yml`, Markdown lint; `checks.yml`, citation metadata, licensing information and the social card; `secret-scan.yml`, gitleaks over the history | build and test steps added to `ci.yml` |
 | `.github/dependabot.yml` | one pull request a month that raises the pinned actions and check tools | the package ecosystems of the project added |
 | `.github/FUNDING.yml` | the sponsor links: GitHub Sponsors, Buy Me a Coffee and the support page of my website | kept |
 | `tools/check.sh` | the checks of the workflows, one per argument, with exit status 0 for a pass, 1 for a finding, 2 for a tool error and 3 for a skipped check | extended by the checks of the project |
@@ -38,7 +38,7 @@ A GitHub repository template for my projects. A repository created from it start
 | `.githooks/pre-commit` | a gitleaks scan of the staged changes, enabled per clone | kept |
 | `cliff.toml` | the git-cliff configuration that lists the commits by type as release notes | kept |
 | `.editorconfig`, `.gitattributes`, `.gitignore`, `.markdownlint.jsonc` | editor, git and Markdown lint configuration | trimmed to the toolchain |
-| `docs/social/` | the social card of this template as PNG, the skeleton of a card as SVG, `render.sh`, which renders it with rsvg-convert, and the three fonts of IBM Plex it is set in, 379 kB | the skeleton filled and rendered |
+| `docs/social/` | the social card of this template as PNG, the skeleton of a card as SVG, `render.sh`, which renders it with rsvg-convert and records what it made, and the three fonts of IBM Plex it is set in, 379 kB | the skeleton filled and rendered |
 
 <!-- TEMPLATE END -->
 
@@ -47,7 +47,7 @@ A GitHub repository template for my projects. A repository created from it start
 Every push to `main` and every pull request runs these checks, each through `tools/check.sh`, which runs them on a workstation as well:
 
 - `docs.yml` lints the Markdown files with markdownlint-cli2 and the rules of [`.markdownlint.jsonc`](.markdownlint.jsonc);
-- `checks.yml` validates the citation files (`*.cff`) with cffconvert and against schema 1.2.0 through a plain YAML loader, and checks with reuse that every file carries its licence and copyright;
+- `checks.yml` validates the citation files (`*.cff`) with cffconvert and against schema 1.2.0 through a plain YAML loader, and checks with reuse that every file carries its licence and copyright, and that the picture of the social card belongs to its SVG;
 - `secret-scan.yml` scans the whole history with gitleaks and its default rules.
 
 Every action is pinned to a full commit SHA, the tools in `tools/requirements.txt` and `tools/package.json` to a version, and gitleaks to a version and its SHA-256. Dependabot raises all of them but gitleaks, which `secret-scan.yml` pins. Each workflow grants its token read access to the contents and nothing more; only the release job of `ci.yml`, which runs on a version tag, raises it to write.

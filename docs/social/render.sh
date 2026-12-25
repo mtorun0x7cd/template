@@ -3,11 +3,12 @@
 # SPDX-License-Identifier: MIT
 #
 # Writes docs/social/social-card.png (1280 x 640) from social-card.svg with
-# rsvg-convert (librsvg). The card is set in IBM Plex Sans and IBM Plex Mono,
+# rsvg-convert (librsvg), and the SHA-256 of both files to social-card.sha256, by
+# which tools/check.sh card sees that they still belong together. The card is set in IBM Plex Sans and IBM Plex Mono,
 # which lie in the folder fonts, unchanged from https://github.com/IBM/plex; no
 # font of the computer is used. A character they lack is drawn as an empty box,
-# so look at the PNG before it is committed, together with the SVG it was
-# rendered from, and uploaded under Settings, Social preview.
+# so look at the PNG before the three files are committed together and it is
+# uploaded under Settings, Social preview.
 #
 # Exit status: 0 written; 1 the SVG still carries a placeholder; 2 a tool or a
 # font is missing, so that nothing was written.
@@ -16,6 +17,10 @@ cd "$(dirname "$0")"
 if grep -q '{{' social-card.svg; then
     echo "render.sh: social-card.svg still carries a placeholder" >&2
     exit 1
+fi
+if ! command -v shasum >/dev/null; then
+    echo "render.sh: shasum, which comes with perl, is missing; nothing was rendered" >&2
+    exit 2
 fi
 if ! command -v rsvg-convert >/dev/null || ! command -v fc-match >/dev/null; then
     echo "render.sh: rsvg-convert or fc-match is missing; nothing was rendered. Both come with librsvg:" >&2
@@ -34,3 +39,4 @@ for font in 'IBM Plex Sans:semibold' 'IBM Plex Sans:regular' 'IBM Plex Mono:regu
     fi
 done
 rsvg-convert --width 1280 --height 640 --output social-card.png social-card.svg
+shasum -a 256 social-card.svg social-card.png >social-card.sha256

@@ -62,11 +62,12 @@ complete() {
     while IFS= read -r file; do
         perl -0pi -e 's/(TEMPLATE BEGIN:[^\n]*\n).*?(\n[^\n]*TEMPLATE END)/$1Example$2/gs' "$file"
     done < <(git grep -l 'TEMPLATE BEGIN:' -- . ':(exclude)docs/TEMPLATE.md' ':(exclude)tools')
-    fill && replace LICENSE '(c) 2026' "(c) $(date +%Y)" && echo example >docs/social/social-card.png
+    fill && replace LICENSE '(c) 2026' "(c) $(date +%Y)" && docs/social/render.sh
 }
 
 # What another owner does who changes the lines the check names and no other: the
-# details, the notice in LICENSE and the wordmark, which is taken off the card.
+# details, the notice in LICENSE and the wordmark, which is taken off the card; then
+# the card is rendered again.
 hand_over() { # [<given name> <surname>]
     local given=${1:-Alice} surname=${2:-Example} path line
     replace LICENSE 'Mert Torun' "$given $surname" || return 1
@@ -78,6 +79,7 @@ hand_over() { # [<given name> <surname>]
     done <"$work/named"
     ! grep -q 'draws the wordmark' "$work/named" ||
         perl -0pi -e 's/ *<g id="wordmark".*?<\/g>\n//s' docs/social/social-card.svg
+    docs/social/render.sh
 }
 
 # Puts the commit that holds the files of the template in place of the first one.
@@ -139,6 +141,9 @@ expect 0 'setup: complete, with five words the template also has in a row' "$pro
 expect 1 'setup: a text of the template in a file of the project' "$project" \
     "complete && echo 'This repository is a template for new repositories.' >about.md"
 expect 1 'setup: the card not rendered' "$project" 'complete && git checkout -q -- docs/social/social-card.png'
+expect 1 'setup: the SVG of the card changed after it was rendered' "$project" \
+    "complete && replace docs/social/social-card.svg '>example<' '>another<'"
+expect 0 'setup: no social card' "$project" 'complete && git rm -q -r -f docs/social'
 expect 1 'setup: the card of the template under another name' "$project" \
     'complete && git show HEAD:docs/social/social-card.png >docs/card.png'
 expect 1 'setup: a file that is new in the template and unchanged' "$project" \
@@ -190,6 +195,14 @@ expect 0 'card: rendered in a home folder without fonts' \
     "env -i PATH=\"\$PATH\" HOME=\"\$PWD\" docs/social/render.sh && ! git diff --quiet -- docs/social/social-card.png" fill
 expect 2 'card: a font is missing' 'docs/social/render.sh' \
     'fill && git rm -q docs/social/fonts/IBMPlexMono-Regular.otf'
+
+expect 3 'card: the skeleton is not compared' 'tools/check.sh card'
+expect 0 'card: the picture of its SVG' 'tools/check.sh card' 'fill && docs/social/render.sh'
+expect 1 'card: never rendered' 'tools/check.sh card' fill
+expect 1 'card: the SVG changed after it was rendered' 'tools/check.sh card' \
+    'fill && docs/social/render.sh && echo "<!-- -->" >>docs/social/social-card.svg'
+expect 1 'card: another picture in its place' 'tools/check.sh card' \
+    'fill && docs/social/render.sh && git checkout -q -- docs/social/social-card.png'
 
 expect 0 'markdown: the repository as it is' 'tools/check.sh markdown'
 expect 0 'markdown: an error in folders git ignores' 'tools/check.sh markdown' \
@@ -270,7 +283,7 @@ expect 0 'all: every check holds' 'tools/check.sh all'
 expect 1 'all: a finding between checks that hold' 'tools/check.sh all' "echo '#No space' >new.md"
 expect 2 'all: a tool error between two findings' 'PYTHON=false tools/check.sh' "echo '#No space' >new.md"
 expect 3 'all: every check is skipped' 'tools/check.sh all' \
-    "replace tools/check.sh 'in markdown citation reuse secrets release' 'in release'"
+    "replace tools/check.sh 'in markdown citation reuse card secrets release' 'in release'"
 
 expect 0 'check: --help' 'tools/check.sh --help'
 expect 2 'check: an unknown argument' 'tools/check.sh other'

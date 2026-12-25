@@ -16,6 +16,7 @@
 #     the comments that carry a mark, no six words in a row and no shorter
 #     sentence is left in any file;
 #   - no placeholder that docs/TEMPLATE.md lists and no mark TEMPLATE is left;
+#   - the PNG of the social card is the picture of its SVG;
 #   - LICENSE is there and, as long as it is the MIT License, its years cover the
 #     one in which the repository begins;
 #   - in a repository of another owner, no line but a copyright notice carries the
@@ -220,6 +221,12 @@ while read -r _ _ blob path; do
     case $here in *"$blob"*) ;; *) continue ;; esac
     case $'\n'$marked$'\n'$copied in *$'\n'"$path:"*) ;; *) finding "$path is still the file of the template" ;; esac
 done < <(git ls-tree -r "$template")
+
+card=$(tools/check.sh card 2>&1)
+case $? in
+    1) finding "${card#card: }" ;;
+    2) stop "${card%%;*}" ;;
+esac
 
 # A copyright notice may stay: a file taken over unchanged is still the work of
 # its author. So may a link to the template, unless this repository has its name.
