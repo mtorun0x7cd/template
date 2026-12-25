@@ -18,7 +18,7 @@
 set -uo pipefail
 
 # A git variable of the caller would point the commands below at its repository.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GITHUB_REPOSITORY
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GITHUB_REPOSITORY GITHUB_REF_NAME GITHUB_REF_TYPE
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.org
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.org
 
@@ -252,6 +252,15 @@ expect 2 'secrets: a repository without a commit' 'tools/check.sh secrets' 'git 
 expect 2 'secrets: a folder inside another repository' 'inner/tools/check.sh secrets' \
     'mkdir inner && cp -R tools inner/'
 
+# Tags the commit with a message. The signature is a stand-in: the check asks
+# whether there is one, not whose it is.
+tag() { # <version>
+    local id
+    id=$(printf '%s\n' "object $(git rev-parse HEAD)" 'type commit' "tag v$1" 'tagger test <test@example.org> 0 +0000' \
+        '' Notes '-----BEGIN SSH SIGNATURE-----' example '-----END SSH SIGNATURE-----' | git mktag) &&
+        git update-ref "refs/tags/v$1" "$id"
+}
+
 # Gives the files their version and tags the commit.
 release() { # <version of the tag> [<version of the files>]
     local version=${2:-1.2.3}
@@ -259,7 +268,7 @@ release() { # <version of the tag> [<version of the files>]
         printf 'version: "%s"\ndate-released: "2026-01-31"\n' "$version" >>CITATION.cff &&
         printf '[project]\nversion = "%s"\n' "$version" >pyproject.toml &&
         printf '{\n  "version": "%s"\n}\n' "$version" >package.json &&
-        commit && git -c tag.gpgSign=false tag -a -m Notes "v$1"
+        commit && tag "$1"
 }
 expect 3 'release: no version tag' 'tools/check.sh release'
 expect 0 'release: tag and files agree' 'tools/check.sh release' 'release 1.2.3'
@@ -301,6 +310,16 @@ expect 0 'release: pyproject.toml leaves the version to the build' 'tools/check.
         'version = {attr = \"example.version\"}' >pyproject.toml"
 expect 1 'release: a tag without a message' 'tools/check.sh release' \
     "release 1.2.3 && git tag -d v1.2.3 && git -c tag.gpgSign=false tag v1.2.3"
+expect 1 'release: a tag without a signature' 'tools/check.sh release' \
+    "release 1.2.3 && git tag -d v1.2.3 && git -c tag.gpgSign=false tag -a -m Notes v1.2.3"
+started='GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v1.2.3 tools/check.sh release'
+expect 0 'release: started by the final tag beside a candidate' "$started" 'release 1.2.3 && tag 1.2.3-rc.1'
+expect 1 'release: started by the final tag, the files give the candidate' "$started" \
+    'release 1.2.3 1.2.3-rc.1 && tag 1.2.3-rc.1'
+expect 1 'release: two tags on one commit, the files give one of them' 'tools/check.sh release' \
+    'release 1.2.3 1.2.3-rc.1 && tag 1.2.3-rc.1'
+expect 3 'release: started by a tag that is no version' \
+    'GITHUB_REF_TYPE=tag GITHUB_REF_NAME=vnext tools/check.sh release' 'release 1.2.3'
 
 # Every check in one run: 2 beats 1, 1 beats 0, and 3 needs that all are skipped.
 expect 0 'all: every check holds' 'tools/check.sh all'

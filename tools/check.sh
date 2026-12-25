@@ -22,7 +22,8 @@
 #                             default rules, or those of a .gitleaks.toml of the
 #                             repository (needs gitleaks, or $GITLEAKS, and a
 #                             clone with the whole history)
-#   tools/check.sh release    the version tag of this commit has a message for the
+#   tools/check.sh release    the version tag that started the run, or else each one
+#                             of this commit, is signed and has a message for the
 #                             release notes, and CITATION.cff, CMakeLists.txt,
 #                             Cargo.toml, package.json and pyproject.toml give its
 #                             version, where they exist and state one; names the
@@ -247,9 +248,12 @@ version_in() { # <file>
 
 # None of this can be corrected once the tag is pushed, because it cannot move.
 check_release() {
-    local tag key file found wanted compared='' status=0
-    tag=$(git tag --points-at HEAD --list 'v[0-9]*' --sort=version:refname | tail -n 1)
-    if [ -z "$tag" ]; then
+    local tags tag key file found wanted compared='' status=0
+    tags=$(git tag --points-at HEAD --list 'v[0-9]*')
+    if [ "${GITHUB_REF_TYPE:-}" = tag ]; then
+        tags=$(grep -xF -e "${GITHUB_REF_NAME:-}" <<<"$tags")
+    fi
+    if [ -z "$tags" ]; then
         echo "release: skipped, this commit has no version tag"
         return 3
     fi
@@ -257,10 +261,15 @@ check_release() {
         echo "release: perl with its module JSON::PP is not installed; nothing was compared" >&2
         return 2
     fi
-    if [ "$(git cat-file -t "refs/tags/$tag")" != tag ]; then
-        echo "release: $tag has no message, which gives the release its notes" >&2
-        status=1
-    fi
+    for tag in $tags; do
+        if [ "$(git cat-file -t "refs/tags/$tag")" != tag ]; then
+            echo "release: $tag has no message, which gives the release its notes" >&2
+            status=1
+        elif [ -z "$(git for-each-ref --format='%(contents:signature)' "refs/tags/$tag")" ]; then
+            echo "release: $tag is not signed" >&2
+            status=1
+        fi
+    done
     for key in version date-released; do
         if [ -f CITATION.cff ] && ! grep -qE "^$key: *[\"']?[^\"' #]" CITATION.cff; then
             echo "release: CITATION.cff lacks $key" >&2
@@ -270,24 +279,27 @@ check_release() {
     for file in CITATION.cff CMakeLists.txt Cargo.toml package.json pyproject.toml; do
         [ -f "$file" ] || continue
         found=$(version_in "$file")
-        wanted=${tag#v}
-        # CMake takes numbers alone, so its version lacks the suffix of a pre-release.
-        [ "$file" = CMakeLists.txt ] && wanted=${wanted%%-*}
         if [ -z "$found" ]; then
             [ "$file" = CITATION.cff ] || echo "release: $file states no version of its own and was not compared"
-        elif [ "$found" != "$wanted" ]; then
-            echo "release: $file gives $found, not the version of $tag" >&2
-            status=1
-        else
-            compared="$compared $file"
+            continue
         fi
+        compared="$compared $file"
+        for tag in $tags; do
+            wanted=${tag#v}
+            # CMake takes numbers alone, so its version lacks the suffix of a pre-release.
+            [ "$file" = CMakeLists.txt ] && wanted=${wanted%%-*}
+            if [ "$found" != "$wanted" ]; then
+                echo "release: $file gives $found, not the version of $tag" >&2
+                status=1
+            fi
+        done
     done
     for file in build.gradle build.gradle.kts composer.json gradle.properties meson.build mix.exs pom.xml \
         pubspec.yaml setup.cfg setup.py ./*.csproj ./*.gemspec; do
         [ ! -f "$file" ] || echo "release: ${file#./} was not compared, because this check does not read it"
     done
     if [ "$status" -eq 0 ]; then
-        echo "release: $tag has a message; files that give the same version:${compared:- none}"
+        echo "release: signed, with a message: ${tags//$'\n'/, }; files that give the same version:${compared:- none}"
     fi
     return "$status"
 }
