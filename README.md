@@ -28,9 +28,9 @@ A GitHub repository template for my projects. A repository created from it start
 | `LICENSE` | the MIT License | the years of the work given |
 | `LICENSES/`, `REUSE.toml` | the licence text in the form REUSE 3.3 expects, and the licence and copyright of the files without room for an SPDX comment | extended for every licence and every such file the project adds |
 | `SECURITY.md` | the security policy of this template, in five sections | rewritten for the project |
-| `CONTRIBUTING.md` | how to report, propose and check a change | rewritten for the project |
+| `CONTRIBUTING.md` | how to report, propose and check a change, and how to make a release | rewritten for the project |
 | `.github/ISSUE_TEMPLATE/` | an issue form for factual corrections, and a link to the security policy | the repository name filled |
-| `.github/workflows/` | `ci.yml`, a build and a release job as stubs, the release created as a draft and published only once its files match the build; `docs.yml`, Markdown lint; `checks.yml`, citation metadata and licensing information; `secret-scan.yml`, gitleaks over the history | build and test steps added to `ci.yml` |
+| `.github/workflows/` | `ci.yml`, a build job as a stub and a release job, which publishes the files of the build with the message of the signed tag as the notes, once the files on GitHub match the build; `docs.yml`, Markdown lint; `checks.yml`, citation metadata and licensing information; `secret-scan.yml`, gitleaks over the history | build and test steps added to `ci.yml` |
 | `.github/dependabot.yml` | one pull request a month that raises the pinned actions and check tools | the package ecosystems of the project added |
 | `.github/FUNDING.yml` | the sponsor links: GitHub Sponsors and Buy Me a Coffee, and the support page once it is online | kept |
 | `tools/check.sh` | the checks of the workflows, one per argument, with exit status 0 for a pass, 1 for a finding, 2 for a tool error and 3 for a skipped check | extended by the checks of the project |
@@ -58,7 +58,7 @@ A fourth workflow, `template.yml`, runs `tools/setup.sh`. In a repository create
 
 ## What it leaves out
 
-- Source code, a build and tests: `ci.yml` holds them as stubs, because they depend on the toolchain of the project.
+- Source code, a build and tests: `ci.yml` holds a stub, because they depend on the toolchain of the project.
 - Versions: the template has no tags and no releases, and the citation skeleton carries no version. A project adds `version` and `date-released` at its first release.
 - A banner image in the README. The social card serves only as the preview image of links, uploaded under the repository settings.
 - A code of conduct, a pull request template and `codemeta.json`. A project adds them where it needs them; `codemeta.json` repeats the citation metadata and so needs a check that both agree.

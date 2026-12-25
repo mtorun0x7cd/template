@@ -19,7 +19,7 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 
 ## Checks
 
-The workflows run their checks through `tools/check.sh`, which runs them locally the same way, one per argument, or all of them when called without an argument. It exits with 0 when every check holds, 1 on a finding, 2 when a tool is missing or fails, so that nothing was checked, and 3 when a check is skipped:
+The workflows run their checks through `tools/check.sh`, which runs them locally the same way, one per argument, or all of them when called without an argument. It exits with 0 when every check holds, 1 on a finding, 2 when a tool is missing or fails, so that nothing was checked, and 3 when a check is skipped, as `release` is at a commit without a version tag:
 
 ```bash
 tools/check.sh
@@ -30,6 +30,24 @@ The pre-commit hook scans the staged changes for secrets. It requires the `gitle
 ```bash
 git config core.hooksPath .githooks
 ```
+
+## Releases
+
+<!-- TEMPLATE: remove this section where the project makes no releases. -->
+
+Where this repository makes a release, it follows these steps.
+
+1. A pull request sets `version` and `date-released` in `CITATION.cff`, and the version in the package file of the project.
+2. After its merge, the tag is signed on `main`. Its message holds the release notes, which `git cliff` writes from the commits:
+
+   ```bash
+   git cliff --unreleased --tag v1.2.3 --strip header | git tag --sign --cleanup=whitespace --file=- v1.2.3
+   tools/check.sh release
+   ```
+
+3. Once the check exits with 0 and names the files that carry the version, `git push origin v1.2.3` starts the release job of `ci.yml`, which attaches the files of the build job to a draft, compares them and publishes the release.
+
+A run that fails publishes nothing. Neither the tag nor a published release changes afterwards; a fault in them is corrected by the next version.
 
 ## Contact
 

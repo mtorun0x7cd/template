@@ -18,6 +18,11 @@
 #                             default rules, or those of a .gitleaks.toml of the
 #                             repository (needs gitleaks, or $GITLEAKS, and a
 #                             clone with the whole history)
+#   tools/check.sh release    the version tag of this commit has a message for the
+#                             release notes, and CITATION.cff, CMakeLists.txt,
+#                             package.json and pyproject.toml give its version,
+#                             where they exist and state one; no other file is
+#                             read; skipped (3) without such a tag
 #   tools/check.sh all        each check above in turn (the default)
 #   tools/check.sh --help     print this text
 #
@@ -195,9 +200,61 @@ check_secrets() {
     esac
 }
 
+# The version a file states, or nothing where it states none: a pyproject.toml may
+# leave it to the build ("dynamic"), a CMakeLists.txt may take it from a variable.
+version_in() { # <file>
+    case $1 in
+        CITATION.cff) sed -nE "s/^version: *[\"']?([^\"' ]+).*/\1/p" "$1" ;;
+        CMakeLists.txt) sed 's/#.*//' "$1" | tr '\n' ' ' | grep -oiE '(^|[^[:alnum:]_])project *\([^)]*' |
+            sed -nE '1s/.*[[:space:]]VERSION[[:space:]]+"?([0-9.]+).*/\1/p' ;;
+        package.json) tr -d '[:space:]' <"$1" | grep -oE '"version":"[^"]+"' | cut -d '"' -f 4 ;;
+        pyproject.toml) awk '/^ *\[/ { read = /^ *\[(project|tool\.poetry)\]/ } read' "$1" |
+            sed -nE "s/^[[:space:]]*version *= *[\"']([^\"']+).*/\1/p" ;;
+    esac | head -n 1
+}
+
+# None of this can be corrected once the tag is pushed, because it cannot move.
+check_release() {
+    local tag key file found wanted compared='' status=0
+    tag=$(git tag --points-at HEAD --list 'v[0-9]*' --sort=version:refname | tail -n 1)
+    if [ -z "$tag" ]; then
+        echo "release: skipped, this commit has no version tag"
+        return 3
+    fi
+    if [ "$(git cat-file -t "refs/tags/$tag")" != tag ]; then
+        echo "release: $tag has no message, which gives the release its notes" >&2
+        status=1
+    fi
+    for key in version date-released; do
+        if [ -f CITATION.cff ] && ! grep -q "^$key: *[^ ]" CITATION.cff; then
+            echo "release: CITATION.cff lacks $key" >&2
+            status=1
+        fi
+    done
+    for file in CITATION.cff CMakeLists.txt package.json pyproject.toml; do
+        [ -f "$file" ] || continue
+        found=$(version_in "$file")
+        wanted=${tag#v}
+        # CMake takes numbers alone, so its version lacks the suffix of a pre-release.
+        [ "$file" = CMakeLists.txt ] && wanted=${wanted%%-*}
+        if [ -z "$found" ]; then
+            [ "$file" = CITATION.cff ] || echo "release: $file states no version of its own and was not compared"
+        elif [ "$found" != "$wanted" ]; then
+            echo "release: $file gives $found, not the version of $tag" >&2
+            status=1
+        else
+            compared="$compared $file"
+        fi
+    done
+    if [ "$status" -eq 0 ]; then
+        echo "release: $tag has a message; files that give the same version:${compared:- none}"
+    fi
+    return "$status"
+}
+
 run_all() {
     local worst=0 ran=0 name rc
-    for name in markdown citation reuse secrets; do
+    for name in markdown citation reuse secrets release; do
         rc=0
         "check_$name" || rc=$?
         echo "== $name: exit $rc"
@@ -217,8 +274,8 @@ run_all() {
 }
 
 case "$#:${1:-all}" in
-    1:markdown|1:citation|1:reuse|1:secrets) "check_$1" ;;
+    1:markdown|1:citation|1:reuse|1:secrets|1:release) "check_$1" ;;
     0:all|1:all) run_all ;;
-    *) echo "usage: tools/check.sh [markdown|citation|reuse|secrets|all|--help]" >&2
+    *) echo "usage: tools/check.sh [markdown|citation|reuse|secrets|release|all|--help]" >&2
        exit 2 ;;
 esac

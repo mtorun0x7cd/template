@@ -31,7 +31,7 @@ The script does not see everything. A sentence of the template passes where word
 
 The README skeleton also carries placeholders for whole sections, filled with prose: `{{FEATURE}}`, `{{ARCHITECTURE}}`, `{{TECH_STACK}}`, `{{TREE}}`, `{{GETTING_STARTED}}`, `{{DOCUMENTATION}}`, `{{REFERENCES}}`.
 
-`CITATION.cff` carries no `version` and no `date-released`. Add both at the first release, taken from its tag, and never before.
+`CITATION.cff` carries no `version` and no `date-released` before the first release. `CONTRIBUTING.md` gives the steps of a release under Releases.
 
 The `affiliation` line of the citation skeleton names the university; keep it for work done there and remove it, with its comment, for independent work, which names no institution.
 
@@ -51,8 +51,8 @@ The `affiliation` line of the citation skeleton names the university; keep it fo
    - **Pull requests** (Settings, General): allow squash merging only. GitHub adds rebase-merged commits without a signature, so the signature rule below would refuse them.
    - **Rulesets** (Settings, Rulesets): one on the default branch that restricts deletions, blocks force pushes, requires signed commits and a linear history, with no bypass; one on `refs/tags/v*` that restricts updates and deletions and blocks force pushes, and leaves creations free.
    - **Code security** (Settings, Advanced Security): secret scanning and push protection on, private vulnerability reporting on (`SECURITY.md` names it), Dependabot alerts on.
-   - **Releases** (Settings, General): immutable releases on, before the first release exists. The release job of `ci.yml` keeps the order this needs: it creates the release as a draft, attaches the files of `.tmp.nosync/dist/`, checks them against the build and only then publishes the release; a build that leaves `.tmp.nosync/dist/` empty stops it before the draft exists.
+   - **Releases** (Settings, General): immutable releases on, before the first release exists. The release job of `ci.yml` keeps the order this needs: it attaches the files that the build job left in `.tmp.nosync/dist/` to a draft, compares them and only then publishes the release; without such files it stops before the draft exists.
    - **Actions** (Settings, Actions, General): require actions to be pinned to a full-length commit SHA; workflow permissions read-only; workflows may not create or approve pull requests; fork pull requests from every outside contributor need approval; artifacts and logs are kept for 14 days.
-   - **Commits:** messages follow Conventional Commits, in English and ASCII, and are signed. `cliff.toml` lists them by type as release notes: `git cliff --unreleased --strip header` before a tag, `git cliff --latest --strip header` after it.
+   - **Commits:** messages follow Conventional Commits, in English and ASCII, and are signed; `cliff.toml` lists them by type as release notes.
 9. On a machine without git hooks of its own, enable the pre-commit secret scan in the clone with `git config core.hooksPath .githooks` (requires the `gitleaks` CLI). The setting takes the place of any `core.hooksPath` set for the whole machine: where one is set, its hooks no longer run in this clone, so leave the step out. The scan uses the default rules of gitleaks. Only a project that discloses a demo credential needs a `.gitleaks.toml`, which extends the default rules and excuses that one value.
 10. Run `tools/setup.sh`. It exits with 1 and names each file and each line while it finds anything of the template. Once it exits with 0 and you have read your texts, run the command it prints: it removes the setup files, which a finished repository does not need: this one, the script, the tests of the scripts, and the workflow that runs both. `tools/check.sh` stays and runs every check of the repository.

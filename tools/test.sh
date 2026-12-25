@@ -209,10 +209,46 @@ expect 2 'secrets: a repository without a commit' 'tools/check.sh secrets' 'git 
 expect 2 'secrets: a folder inside another repository' 'inner/tools/check.sh secrets' \
     'mkdir inner && cp -R tools inner/'
 
+# Gives the files version 1.2.3 and tags the commit with the version given.
+release() { # <version of the tag>
+    git mv docs/CITATION.template.cff CITATION.cff &&
+        printf 'version: "1.2.3"\ndate-released: "2026-01-31"\n' >>CITATION.cff &&
+        printf '[project]\nversion = "1.2.3"\n' >pyproject.toml &&
+        printf '{\n  "version": "1.2.3"\n}\n' >package.json &&
+        commit && git -c tag.gpgSign=false tag -a -m Notes "v$1"
+}
+expect 3 'release: no version tag' 'tools/check.sh release'
+expect 0 'release: tag and files agree' 'tools/check.sh release' 'release 1.2.3'
+expect 1 'release: the tag gives another version' 'tools/check.sh release' 'release 1.2.4'
+expect 1 'release: CITATION.cff gives another version' 'tools/check.sh release' \
+    "release 1.2.3 && replace CITATION.cff '\"1.2.3\"' '\"1.2.30\"'"
+expect 1 'release: no date in CITATION.cff' 'tools/check.sh release' \
+    "release 1.2.3 && replace CITATION.cff 'date-released' '# date-released'"
+expect 1 'release: pyproject.toml gives another version' 'tools/check.sh release' \
+    "release 1.2.3 && replace pyproject.toml 1.2.3 1.2.2"
+expect 1 'release: package.json gives another version' 'tools/check.sh release' \
+    "release 1.2.3 && replace package.json 1.2.3 1.2.2"
+expect 1 'release: package.json with tabs gives another version' 'tools/check.sh release' \
+    "release 1.2.3 && printf '{\n\t\"version\": \"1.2.2\"\n}\n' >package.json"
+expect 1 'release: package.json on one line gives another version' 'tools/check.sh release' \
+    "release 1.2.3 && echo '{\"name\":\"example\",\"version\":\"1.2.2\"}' >package.json"
+expect 1 'release: CMakeLists.txt gives another version' 'tools/check.sh release' \
+    "printf 'cmake_minimum_required(VERSION 3.28)\nproject(example\n  VERSION 0.1.0\n  LANGUAGES C)\n' >CMakeLists.txt &&
+        release 1.2.3"
+expect 0 'release: CMakeLists.txt gives the version' 'tools/check.sh release' \
+    "printf 'cmake_minimum_required(VERSION 3.28)\nproject(example VERSION 1.2.3)\n' >CMakeLists.txt && release 1.2.3"
+expect 0 'release: pyproject.toml leaves the version to the build' 'tools/check.sh release' \
+    "release 1.2.3 && printf '%s\n' '[project]' 'dynamic = [\"version\"]' '[tool.setuptools.dynamic]' \
+        'version = {attr = \"example.version\"}' >pyproject.toml"
+expect 1 'release: a tag without a message' 'tools/check.sh release' \
+    "release 1.2.3 && git tag -d v1.2.3 && git -c tag.gpgSign=false tag v1.2.3"
+
 # Every check in one run: 2 beats 1, 1 beats 0, and 3 needs that all are skipped.
 expect 0 'all: every check holds' 'tools/check.sh all'
 expect 1 'all: a finding between checks that hold' 'tools/check.sh all' "echo '#No space' >new.md"
 expect 2 'all: a tool error between two findings' 'PYTHON=false tools/check.sh' "echo '#No space' >new.md"
+expect 3 'all: every check is skipped' 'tools/check.sh all' \
+    "replace tools/check.sh 'in markdown citation reuse secrets release' 'in release'"
 
 expect 0 'check: --help' 'tools/check.sh --help'
 expect 2 'check: an unknown argument' 'tools/check.sh other'
