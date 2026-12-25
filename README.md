@@ -47,7 +47,7 @@ A GitHub repository template for my projects. A repository created from it start
 Every push to `main` and every pull request runs these checks, each through `tools/check.sh`, which runs them on a workstation as well:
 
 - `docs.yml` lints the Markdown files with markdownlint-cli2 and the rules of [`.markdownlint.jsonc`](.markdownlint.jsonc);
-- `checks.yml` validates the citation files (`*.cff`) with cffconvert and against schema 1.2.0 through a plain YAML loader, and checks with reuse that every file carries its licence and copyright, and that the picture of the social card belongs to its SVG;
+- `checks.yml` validates the citation files (`*.cff`) with cffconvert and against schema 1.2.0 through a plain YAML loader, checks with reuse that every file carries its licence and copyright, and compares the picture of the social card and its SVG with what `render.sh` recorded;
 - `secret-scan.yml` scans the whole history with gitleaks and its default rules.
 
 Every action is pinned to a full commit SHA, the tools in `tools/requirements.txt` and `tools/package.json` to a version, and gitleaks to a version and its SHA-256. Dependabot raises all of them but gitleaks, which `secret-scan.yml` pins. Each workflow grants its token read access to the contents and nothing more; only the release job of `ci.yml`, which runs on a version tag, raises it to write.
