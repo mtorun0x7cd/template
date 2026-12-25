@@ -55,6 +55,8 @@ kept=(
     cliff.toml
     docs/social/render.sh
     tools/check.sh
+    tools/package.json
+    tools/requirements.txt
 )
 
 # The author of the template: his account, which his addresses carry as well, his

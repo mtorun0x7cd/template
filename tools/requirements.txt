@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: Mert Torun
+# SPDX-License-Identifier: MIT
+#
+# The Python tools of tools/check.sh.
+cffconvert==2.0.0
+PyYAML==6.0.5
+reuse==6.3.0

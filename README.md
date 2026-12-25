@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 # Project template
 
-A GitHub repository template for my projects. A repository created from it starts with the files each of them carries: a README skeleton, citation metadata in the Citation File Format, licensing information as REUSE defines it, a security policy, contribution notes, an issue form, the sponsor links, Dependabot updates for the pinned actions, workflows for Markdown lint, citation metadata, licensing information and a secret scan, one script that runs these checks on a workstation as the workflows run them, an opt-in pre-commit secret scan, release notes from the commit history, and a social card with the script that renders it. The author, the copyright holder and the contact address in these files are mine; whoever else uses the template replaces them as well.
+A GitHub repository template for my projects. A repository created from it starts with the files each of them carries: a README skeleton, citation metadata in the Citation File Format, licensing information as REUSE defines it, a security policy, contribution notes, an issue form, the sponsor links, Dependabot updates for the pinned actions and check tools, workflows for Markdown lint, citation metadata, licensing information and a secret scan, one script that runs these checks on a workstation as the workflows run them, an opt-in pre-commit secret scan, release notes from the commit history, and a social card with the script that renders it. The author, the copyright holder and the contact address in these files are mine; whoever else uses the template replaces them as well.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-1D4ED8?style=flat)](LICENSE)
 
@@ -31,9 +31,10 @@ A GitHub repository template for my projects. A repository created from it start
 | `CONTRIBUTING.md` | how to report, propose and check a change | rewritten for the project |
 | `.github/ISSUE_TEMPLATE/` | an issue form for factual corrections, and a link to the security policy | the repository name filled |
 | `.github/workflows/` | `ci.yml`, a build and a release job as stubs, the release created as a draft and published only once its files match the build; `docs.yml`, Markdown lint; `checks.yml`, citation metadata and licensing information; `secret-scan.yml`, gitleaks over the history | build and test steps added to `ci.yml` |
-| `.github/dependabot.yml` | monthly updates of the pinned actions | the package ecosystems of the project added |
+| `.github/dependabot.yml` | one pull request a month that raises the pinned actions and check tools | the package ecosystems of the project added |
 | `.github/FUNDING.yml` | the sponsor links: GitHub Sponsors and Buy Me a Coffee, and the support page once it is online | kept |
 | `tools/check.sh` | the checks of the workflows, one per argument, with exit status 0 for a pass, 1 for a finding, 2 for a tool error and 3 for a skipped check | extended by the checks of the project |
+| `tools/requirements.txt`, `tools/package.json` | the versions of the tools `tools/check.sh` runs | kept |
 | `.githooks/pre-commit` | a gitleaks scan of the staged changes, enabled per clone | kept |
 | `cliff.toml` | the git-cliff configuration that lists the commits by type as release notes | kept |
 | `.editorconfig`, `.gitattributes`, `.gitignore`, `.markdownlint.jsonc` | editor, git and Markdown lint configuration | trimmed to the toolchain |
@@ -49,7 +50,7 @@ Besides the stubs of `ci.yml`, every push to `main` and every pull request runs 
 - `checks.yml` validates the citation files (`*.cff`) with cffconvert and against schema 1.2.0 through a plain YAML loader, and checks with reuse that every file carries its licence and copyright;
 - `secret-scan.yml` scans the whole history with gitleaks and its default rules.
 
-Every action is pinned to a full commit SHA, markdownlint-cli2, cffconvert and reuse to a version, and gitleaks to a version and its SHA-256. Each workflow grants its token read access to the contents and nothing more; only the release job of `ci.yml`, which runs on a version tag, raises it to write.
+Every action is pinned to a full commit SHA, the tools in `tools/requirements.txt` and `tools/package.json` to a version, and gitleaks to a version and its SHA-256. Dependabot raises all of them but gitleaks, which `secret-scan.yml` pins. Each workflow grants its token read access to the contents and nothing more; only the release job of `ci.yml`, which runs on a version tag, raises it to write.
 
 <!-- TEMPLATE BEGIN: the README of a project says nothing of this. -->
 

@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Mert Torun
+# SPDX-FileCopyrightText: Mert Torun
 # SPDX-License-Identifier: MIT
 
 name: Template
@@ -47,5 +47,13 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install the tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check --requirement tools/requirements.txt
+
       - name: Run the tests
+        env:
+          PYTHON: ${{ runner.temp }}/venv/bin/python
+          REUSE: ${{ runner.temp }}/venv/bin/reuse
         run: tools/test.sh

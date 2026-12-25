@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# SPDX-FileCopyrightText: 2026 Mert Torun
+# SPDX-FileCopyrightText: Mert Torun
 # SPDX-License-Identifier: MIT
 #
 # The checks of this repository, one per argument, run the same way on a
 # workstation and in the workflows under .github/workflows/, which call this
 # script, so that each check is written once.
 #
-#   tools/check.sh markdown   lint the Markdown files with markdownlint-cli2 and
-#                             the rules of .markdownlint.jsonc (needs npx)
+#   tools/check.sh markdown   lint every Markdown file that git does not ignore,
+#                             with markdownlint-cli2 and the rules of
+#                             .markdownlint.jsonc (needs npx)
 #   tools/check.sh citation   every citation file (*.cff) holds schema 1.2.0, as
 #                             cffconvert validates it and as a plain YAML loader
 #                             reads it (needs cffconvert and PyYAML in $PYTHON)
@@ -18,6 +19,7 @@
 #                             repository (needs gitleaks, or $GITLEAKS, and a
 #                             clone with the whole history)
 #   tools/check.sh all        each check above in turn (the default)
+#   tools/check.sh --help     print this text
 #
 # Exit status: 0 the check holds; 1 a finding; 2 a tool error: an argument that
 # is not understood, a tool that is missing or fails, or a file or a history
@@ -25,32 +27,55 @@
 # error is never reported as a finding or as a pass. For "all", 2 beats 1, 1
 # beats 0, and 3 is returned only when every check was skipped. This script
 # writes nothing.
+#
+# tools/requirements.txt and tools/package.json pin the versions of the tools.
 
 set -uo pipefail
 
-MARKDOWNLINT_VERSION=0.23.3
 PYTHON=${PYTHON:-python3}
 REUSE=${REUSE:-reuse}
 GITLEAKS=${GITLEAKS:-gitleaks}
 
+if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then
+    sed -n '5,/^$/s/^# \{0,1\}//p' "$0"
+    exit 0
+fi
+
 cd "$(dirname "$0")/.." || exit 2
+
+# Fills the array "files" with the files git tracks or would track that match a
+# pattern: a new file counts before it is added, an ignored one never does.
+list_files() { # <pattern>
+    local file
+    files=()
+    while IFS= read -r -d '' file; do
+        [ -f "$file" ] && files+=("$file")
+    done < <(git ls-files -z --cached --others --exclude-standard -- "$1")
+}
 
 # npx also exits 1 when it cannot fetch or start the tool, so an exit code
 # counts only once the pinned markdownlint-cli2 has printed its banner, which
-# opens its standard output.
+# opens its standard output. A colon before a path keeps the linter from reading
+# it as a pattern.
 check_markdown() {
     if ! command -v npx >/dev/null 2>&1; then
         echo "markdown: npx is not installed; nothing was linted" >&2
         return 2
     fi
-    local rc=0 report
-    report=$(npx --yes "markdownlint-cli2@${MARKDOWNLINT_VERSION}" "**/*.md") || rc=$?
+    local rc=0 report version files
+    list_files '*.md'
+    if [ "${#files[@]}" -eq 0 ]; then
+        echo "markdown: git lists no Markdown file; nothing was linted" >&2
+        return 2
+    fi
+    version=$(sed -nE 's/^ *"markdownlint-cli2": "([^"]+)".*/\1/p' tools/package.json)
+    report=$(npx --yes "markdownlint-cli2@$version" "${files[@]/#/:}") || rc=$?
     if [ -n "$report" ]; then
         printf '%s\n' "$report"
     fi
     case $report in
-        "markdownlint-cli2 v${MARKDOWNLINT_VERSION} "*) ;;
-        *) echo "markdown: markdownlint-cli2 ${MARKDOWNLINT_VERSION} did not start (exit code $rc); nothing was linted" >&2
+        "markdownlint-cli2 v$version "*) ;;
+        *) echo "markdown: markdownlint-cli2 $version did not start (exit code $rc); nothing was linted" >&2
            return 2 ;;
     esac
     case $rc in
@@ -63,12 +88,11 @@ check_markdown() {
 # cffconvert refuses a key given twice, which a plain YAML loader passes over;
 # a plain YAML loader turns an unquoted date into a date object, which the
 # schema refuses, while cffconvert reads it as text. This check therefore reads
-# the file both ways.
+# the file both ways. Python also exits 1 when it crashes, so a finding has an
+# exit code of its own here, 9.
 check_citation() {
-    local file files=()
-    while IFS= read -r -d '' file; do
-        [ -f "$file" ] && files+=("$file")
-    done < <(git ls-files -z --cached --others --exclude-standard -- '*.cff')
+    local files
+    list_files '*.cff'
     if [ "${#files[@]}" -eq 0 ]; then
         echo "citation: git lists no citation file; nothing was checked" >&2
         return 2
@@ -103,15 +127,15 @@ for path, text in texts.items():
     except (jsonschema.ValidationError, YAMLError, yaml.YAMLError, ValueError) as error:
         reason = getattr(error, "message", None) or getattr(error, "problem", None) or error
         print(f"citation: {path} breaks schema 1.2.0: {reason}", file=sys.stderr)
-        status = 1
+        status = 9
     else:
         print(f"citation: {path} holds schema 1.2.0, as cffconvert validates it and as a plain YAML loader reads it")
 sys.exit(status)
 PYEOF
-    local rc=$?
-    case $rc in
-        0|1) return "$rc" ;;
-        *) return 2 ;;
+    case $? in
+        0) return 0 ;;
+        9) return 1 ;;
+        *) echo "citation: $PYTHON could not run the check; nothing was checked" >&2; return 2 ;;
     esac
 }
 
@@ -192,13 +216,9 @@ run_all() {
     return "$worst"
 }
 
-if [ "$#" -gt 1 ]; then
-    echo "usage: tools/check.sh [markdown|citation|reuse|secrets|all]" >&2
-    exit 2
-fi
-case "${1:-all}" in
-    markdown|citation|reuse|secrets) "check_$1" ;;
-    all) run_all ;;
-    *) echo "usage: tools/check.sh [markdown|citation|reuse|secrets|all]" >&2
+case "$#:${1:-all}" in
+    1:markdown|1:citation|1:reuse|1:secrets) "check_$1" ;;
+    0:all|1:all) run_all ;;
+    *) echo "usage: tools/check.sh [markdown|citation|reuse|secrets|all|--help]" >&2
        exit 2 ;;
 esac

@@ -169,5 +169,54 @@ expect 2 'setup: no guide that lists the placeholders' "$project" 'git rm -q doc
 
 expect 1 'card: the skeleton is not rendered before it is filled' 'docs/social/render.sh'
 
+expect 0 'markdown: the repository as it is' 'tools/check.sh markdown'
+expect 0 'markdown: an error in folders git ignores' 'tools/check.sh markdown' \
+    "echo 'node_modules/' >>.gitignore && mkdir node_modules .tmp.nosync &&
+        echo '#No space' | tee node_modules/a.md >.tmp.nosync/b.md"
+expect 1 'markdown: an error in a file that is not added yet' 'tools/check.sh markdown' "echo '#No space' >new.md"
+expect 1 'markdown: an error in a file named like a pattern' 'tools/check.sh markdown' "echo '#No space' >'[a].md'"
+expect 2 'markdown: no Markdown file' 'tools/check.sh markdown' "git rm -q -- '*.md'"
+expect 2 'markdown: a linter that cannot start' 'tools/check.sh markdown' \
+    "replace tools/package.json '\"markdownlint-cli2\": \"' '\"markdownlint-cli2\": \"0.0.0-'"
+
+cff=docs/CITATION.template.cff
+expect 0 'citation: the skeleton as it is' 'tools/check.sh citation'
+expect 1 'citation: a key given twice' 'tools/check.sh citation' "echo 'license: MIT' >>$cff"
+expect 1 'citation: a date without quotation marks' 'tools/check.sh citation' "echo 'date-released: 2026-01-31' >>$cff"
+expect 1 'citation: broken YAML' 'tools/check.sh citation' "echo 'version: \"1.0' >>$cff"
+expect 1 'citation: an empty file' 'tools/check.sh citation' ": >$cff"
+expect 2 'citation: no citation file' 'tools/check.sh citation' "git rm -q $cff"
+expect 2 'citation: a Python that does not start' 'PYTHON=false tools/check.sh citation'
+
+expect 0 'reuse: the repository as it is' 'tools/check.sh reuse'
+expect 1 'reuse: a file without a licence' 'tools/check.sh reuse' 'echo text >new.txt'
+expect 2 'reuse: not installed' 'REUSE=no-such-tool tools/check.sh reuse'
+
+# The stand-in finds a secret where a commit holds the file planted.txt, and
+# fails where one holds broken.txt.
+# shellcheck disable=SC2016 # the stand-in expands these when it runs
+printf '%s\n' '#!/bin/sh' 'while [ "$1" != --exit-code ]; do shift; done' \
+    'git cat-file -e HEAD:planted.txt 2>/dev/null && exit "$2"' \
+    '! git cat-file -e HEAD:broken.txt 2>/dev/null' >"$work/gitleaks"
+chmod +x "$work/gitleaks"
+export GITLEAKS="$work/gitleaks"
+expect 0 'secrets: the repository as it is' 'tools/check.sh secrets'
+expect 1 'secrets: a secret in a commit' 'tools/check.sh secrets' 'echo x >planted.txt && commit'
+expect 2 'secrets: gitleaks fails' 'tools/check.sh secrets' 'echo x >broken.txt && commit'
+expect 2 'secrets: gitleaks is not installed' 'GITLEAKS=no-such-tool tools/check.sh secrets'
+expect 2 'secrets: a shallow clone' 'tools/check.sh secrets' 'git rev-parse HEAD >.git/shallow'
+expect 2 'secrets: a repository without a commit' 'tools/check.sh secrets' 'git update-ref -d HEAD'
+expect 2 'secrets: a folder inside another repository' 'inner/tools/check.sh secrets' \
+    'mkdir inner && cp -R tools inner/'
+
+# Every check in one run: 2 beats 1, 1 beats 0, and 3 needs that all are skipped.
+expect 0 'all: every check holds' 'tools/check.sh all'
+expect 1 'all: a finding between checks that hold' 'tools/check.sh all' "echo '#No space' >new.md"
+expect 2 'all: a tool error between two findings' 'PYTHON=false tools/check.sh' "echo '#No space' >new.md"
+
+expect 0 'check: --help' 'tools/check.sh --help'
+expect 2 'check: an unknown argument' 'tools/check.sh other'
+expect 2 'check: two arguments' 'tools/check.sh citation reuse'
+
 echo "test: $((n - failed)) of $n cases gave their exit code"
 [ "$failed" -eq 0 ]

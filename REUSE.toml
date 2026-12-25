@@ -9,12 +9,19 @@ version = 1
 [[annotations]]
 path = ["SECURITY.md", "CONTRIBUTING.md"]
 precedence = "override"
-SPDX-FileCopyrightText = "2026 Mert Torun"
+SPDX-FileCopyrightText = "Mert Torun"
+SPDX-License-Identifier = "MIT"
+
+# The version of the Markdown linter.
+[[annotations]]
+path = ["tools/package.json"]
+precedence = "override"
+SPDX-FileCopyrightText = "Mert Torun"
 SPDX-License-Identifier = "MIT"
 
 # The social card, rendered from social-card.svg by render.sh.
 [[annotations]]
 path = ["docs/social/social-card.png"]
 precedence = "override"
-SPDX-FileCopyrightText = "2026 Mert Torun"
+SPDX-FileCopyrightText = "Mert Torun"
 SPDX-License-Identifier = "MIT"

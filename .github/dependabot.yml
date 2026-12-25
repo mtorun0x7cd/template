@@ -1,13 +1,29 @@
-# SPDX-FileCopyrightText: 2026 Mert Torun
+# SPDX-FileCopyrightText: Mert Torun
 # SPDX-License-Identifier: MIT
 
-# TEMPLATE: add one block for each package ecosystem of the project; a finished
-# TEMPLATE: project kept as a record needs none.
 version: 2
-updates:
-  - package-ecosystem: github-actions
-    directory: /
+
+# One pull request a month raises every pinned version: the actions of the
+# workflows and the tools of tools/check.sh.
+multi-ecosystem-groups:
+  pinned-versions:
     schedule:
       interval: monthly
     commit-message:
       prefix: ci
+
+# TEMPLATE: add one entry for each package ecosystem of the project; a finished
+# TEMPLATE: project kept as a record keeps the first entry alone.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: pinned-versions
+  - package-ecosystem: pip
+    directory: /tools
+    patterns: ["*"]
+    multi-ecosystem-group: pinned-versions
+  - package-ecosystem: npm
+    directory: /tools
+    patterns: ["*"]
+    multi-ecosystem-group: pinned-versions

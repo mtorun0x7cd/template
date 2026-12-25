@@ -1,0 +1,7 @@
+{
+  "description": "The Node.js tool of tools/check.sh",
+  "private": true,
+  "devDependencies": {
+    "markdownlint-cli2": "0.25.0"
+  }
+}
