@@ -15,7 +15,8 @@
 #   - of the texts between TEMPLATE BEGIN and TEMPLATE END in that commit, and of
 #     the comments that carry a mark, no six words in a row and no shorter
 #     sentence is left in any file;
-#   - no placeholder that docs/TEMPLATE.md lists and no mark TEMPLATE is left;
+#   - no placeholder that docs/TEMPLATE.md lists and no mark TEMPLATE is left, nor,
+#     in the files that held one, a placeholder with a brace lost or a blank more;
 #   - the PNG of the social card is the picture of its SVG;
 #   - LICENSE is there and, as long as it is the MIT License, its years cover the
 #     one in which the repository begins;
@@ -199,6 +200,10 @@ while IFS= read -r text; do
     patterns+=(-e "$text")
 done <<<"$listed"
 marked=$(search -nF "${patterns[@]}")
+names=$(tr -d '{}' <<<"$listed" | paste -s -d '|' -)
+damaged=$(git grep --untracked -nE "(^|[^\$])\{ *($names)([^A-Z_]|$)" -- \
+    README.md CITATION.cff docs/social/social-card.svg .github/ISSUE_TEMPLATE/config.yml | grep -vE "$placeholder")
+[ -z "$damaged" ] || marked=$marked${marked:+$'\n'}$damaged
 if [ -n "$marked" ]; then
     printf '%s\n' "$marked" >&2
     finding "the lines above still carry a placeholder or a mark of the template; docs/TEMPLATE.md says what belongs there"

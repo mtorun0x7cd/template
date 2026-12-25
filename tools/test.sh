@@ -124,6 +124,10 @@ expect 1 'setup: placeholders filled, no sentence rewritten' "$project" fill
 expect 0 'setup: complete' "$project" complete
 expect 0 'setup: complete, with double braces that are no placeholder' "$project" \
     "complete && echo 'author = {{IEEE}},' >references.bib"
+expect 1 'setup: a placeholder with blanks' "$project" "complete && echo '{{ TAGLINE }}' >>README.md"
+expect 1 'setup: a placeholder that lost a brace' "$project" "complete && echo '{TAGLINE}}' >>README.md"
+expect 0 'setup: complete, with a variable of the name of a placeholder' "$project" \
+    "complete && echo 'project(\${PROJECT_NAME})' >>README.md && echo 'print(f\"{STATUS}\")' >status.py"
 expect 1 'setup: half a sentence of the template left' "$project" \
     "complete && echo 'It holds a tool, which every repository created from it inherits.' >>SECURITY.md"
 expect 1 'setup: a short sentence of the template left' "$project" \
