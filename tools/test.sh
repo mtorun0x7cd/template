@@ -216,6 +216,8 @@ expect 0 'markdown: an error in folders git ignores' 'tools/check.sh markdown' \
         echo '#No space' | tee node_modules/a.md >.tmp.nosync/b.md"
 expect 1 'markdown: an error in a file that is not added yet' 'tools/check.sh markdown' "echo '#No space' >new.md"
 expect 1 'markdown: an error in a file named like a pattern' 'tools/check.sh markdown' "echo '#No space' >'[a].md'"
+expect 1 'markdown: an error in a file with the ending in capitals' 'tools/check.sh markdown' "echo '#No space' >new.MD"
+expect 1 'markdown: an error in a file with the long ending' 'tools/check.sh markdown' "echo '#No space' >new.markdown"
 expect 2 'markdown: no Markdown file' 'tools/check.sh markdown' "git rm -q -- '*.md'"
 expect 2 'markdown: a linter that cannot start' 'tools/check.sh markdown' \
     "replace tools/package.json '\"markdownlint-cli2\": \"' '\"markdownlint-cli2\": \"0.0.0-'"

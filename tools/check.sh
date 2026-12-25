@@ -6,9 +6,9 @@
 # workstation and in the workflows under .github/workflows/, which call this
 # script, so that each check is written once.
 #
-#   tools/check.sh markdown   lint every Markdown file that git does not ignore,
-#                             with markdownlint-cli2 and the rules of
-#                             .markdownlint.jsonc (needs npx)
+#   tools/check.sh markdown   lint every Markdown file (*.md, *.markdown) that git
+#                             does not ignore, with markdownlint-cli2 and the
+#                             rules of .markdownlint.jsonc (needs npx)
 #   tools/check.sh citation   every citation file (*.cff) holds schema 1.2.0, as
 #                             cffconvert validates it and as a plain YAML loader
 #                             reads it (needs cffconvert and PyYAML in $PYTHON)
@@ -52,14 +52,14 @@ fi
 
 cd "$(dirname "$0")/.." || exit 2
 
-# Fills the array "files" with the files git tracks or would track that match a
-# pattern: a new file counts before it is added, an ignored one never does.
-list_files() { # <pattern>
+# Fills the array "files" with the files git tracks or would track that match one
+# of the patterns: a new file counts before it is added, an ignored one never does.
+list_files() { # <pattern>...
     local file
     files=()
     while IFS= read -r -d '' file; do
         [ -f "$file" ] && files+=("$file")
-    done < <(git ls-files -z --cached --others --exclude-standard -- "$1")
+    done < <(git ls-files -z --cached --others --exclude-standard -- "$@")
 }
 
 # npx also exits 1 when it cannot fetch or start the tool, so an exit code
@@ -72,7 +72,7 @@ check_markdown() {
         return 2
     fi
     local rc=0 report version files
-    list_files '*.md'
+    list_files ':(icase)*.md' ':(icase)*.markdown'
     if [ "${#files[@]}" -eq 0 ]; then
         echo "markdown: git lists no Markdown file; nothing was linted" >&2
         return 2
