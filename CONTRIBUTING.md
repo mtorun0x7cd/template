@@ -11,7 +11,7 @@ This repository is maintained by its author. Corrections and proposals are welco
 
 ## Pull requests
 
-Keep a pull request to one subject. Where issues are enabled, open one first for a change large enough to need discussion. Pull requests are squash-merged, so the commits inside one need no signature.
+Keep a pull request to one subject. Where issues are enabled, open one first for a change large enough to need discussion. It is merged with a merge commit, so every commit in it reaches the default branch as it is and has to be signed: the branch takes signed commits only.
 
 ## Commits
 

@@ -1,5 +1,5 @@
 <!--
-SPDX-FileCopyrightText: 2026 Mert Torun
+SPDX-FileCopyrightText: Mert Torun
 SPDX-License-Identifier: MIT
 -->
 
@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 > {{TAGLINE}}
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-1D4ED8?style=flat)](LICENSE) [![Status: {{STATUS}}](https://img.shields.io/badge/Status-{{STATUS}}-1D4ED8?style=flat)](https://www.repostatus.org/#{{STATUS_SLUG}})
+[![Licence: MIT](https://img.shields.io/badge/Licence-MIT-1D4ED8?style=flat)](LICENSE) [![Status: {{STATUS}}](https://img.shields.io/badge/Status-{{STATUS}}-1D4ED8?style=flat)](https://www.repostatus.org/#{{STATUS_SLUG}})
 
 ---
 
@@ -33,17 +33,17 @@ SPDX-License-Identifier: MIT
 
 {{ARCHITECTURE}}
 
-## Tech Stack
+## Tech stack
 
 {{TECH_STACK}}
 
-## Project Structure
+## Project structure
 
 ```text
 {{TREE}}
 ```
 
-## Getting Started
+## Getting started
 
 {{GETTING_STARTED}}
 
@@ -74,8 +74,7 @@ mtorun0x7cd
 
 - **Website**: [mtorun0x7cd.com](https://mtorun0x7cd.com)
 - **Email**: [info@mtorun0x7cd.com](mailto:info@mtorun0x7cd.com)
-- **LinkedIn**: [linkedin.com/in/mtorun0x7cd](https://www.linkedin.com/in/mtorun0x7cd)
 - **ORCID**: [orcid.org/0009-0003-7932-9043](https://orcid.org/0009-0003-7932-9043)
+- **LinkedIn**: [linkedin.com/in/mtorun0x7cd](https://www.linkedin.com/in/mtorun0x7cd)
 - **GitHub**: [github.com/mtorun0x7cd](https://github.com/mtorun0x7cd)
-- **Reddit**: [reddit.com/user/MTORUN0X7CD](https://www.reddit.com/user/MTORUN0X7CD)
-- **Buy Me a Coffee**: [buymeacoffee.com/mtorun0x7cd](https://buymeacoffee.com/mtorun0x7cd)
+- **Instagram**: [instagram.com/iammtorun0x7cd](https://www.instagram.com/iammtorun0x7cd)

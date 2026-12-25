@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Mert Torun
+# SPDX-FileCopyrightText: Mert Torun
 # SPDX-License-Identifier: MIT
 
 root = true
@@ -11,10 +11,9 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 4
 
-[*.{yml,yaml,json,jsonc,cff,toml}]
+[*.{yml,yaml,json,jsonc,cff,toml,svg}]
 indent_size = 2
 
 [*.md]
 trim_trailing_whitespace = false
-
 # TEMPLATE: add the rules of the project's languages, such as tabs for Makefiles.

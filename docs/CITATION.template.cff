@@ -1,9 +1,9 @@
-# SPDX-FileCopyrightText: 2026 Mert Torun
+# SPDX-FileCopyrightText: Mert Torun
 # SPDX-License-Identifier: MIT
 
 cff-version: 1.2.0
 title: "{{PROJECT_NAME}}"
-message: "If you use this software, please cite it using the metadata below."
+message: "If you use this work, please cite it using the metadata below."
 type: software
 abstract: >-
   {{ABSTRACT}}

@@ -1,5 +1,5 @@
 <!--
-SPDX-FileCopyrightText: 2026 Mert Torun
+SPDX-FileCopyrightText: Mert Torun
 SPDX-License-Identifier: MIT
 -->
 
@@ -43,16 +43,29 @@ The `affiliation` line of the citation skeleton names the university; keep it fo
 4. Set `{{STATUS}}` to `WIP`, `Active` or `Inactive` and `{{STATUS_SLUG}}` to match, and align `CONTRIBUTING.md`: a project in progress or active accepts contributions; an inactive one is kept as a record and takes corrections only.
 5. Render the social card with `./docs/social/render.sh` (requires `rsvg-convert`), and commit the SVG and the PNG together; until then the PNG is the card of the template. The README shows no banner; the card is only the preview image of links, uploaded in step 8.
 6. Add the project's package ecosystems to `.github/dependabot.yml` and the build and test steps to `.github/workflows/ci.yml`. A check the project adds goes into `tools/check.sh` as one more argument, so that a workstation and the workflows run it the same way.
-7. Confirm the licence. MIT is the default and is stated in `LICENSE`, the README badge, the README's Licence section, the `license:` field of `CITATION.cff`, the SPDX lines of the files, `REUSE.toml` and the licence text `LICENSES/MIT.txt`. A project under a different licence must change all of them and add its licence text to `LICENSES/`; `tools/check.sh reuse` refuses a licence without its text. Set the year of the `SPDX-FileCopyrightText` line in each file that carries one (`git grep -ln SPDX-FileCopyrightText`, and `REUSE.toml`) to the years of the project. A file the project adds carries its own SPDX lines, or an entry in `REUSE.toml` where it has no room for them.
+7. Confirm the licence. MIT is the default and is stated in `LICENSE`, the README badge, the README's Licence section, the `license:` field of `CITATION.cff`, the SPDX lines of the files, `REUSE.toml` and the licence text `LICENSES/MIT.txt`. A project under a different licence must change all of them and add its licence text to `LICENSES/`; `tools/check.sh reuse` refuses a licence without its text. The SPDX lines name no year, so `LICENSE` is the only file to keep up. A file the project adds carries its own SPDX lines, or an entry in `REUSE.toml` where it has no room for them.
 8. Configure the repository settings:
-   - **Description:** one sentence on what the repository holds, without a dash. **Homepage:** `https://mtorun0x7cd.com` once that address answers over HTTPS, and empty until then. **Topics:** accurate ones only, at most 20.
+   - **Description:** one sentence on what the repository holds, without a dash. **Homepage:** `https://mtorun0x7cd.com`. **Topics:** accurate ones only, at most 20.
    - **Social preview** (Settings, General): upload `docs/social/social-card.png`.
    - **Features** (Settings, General): Wiki, Projects and Discussions off unless used. Issues on for an active project and off for an inactive one; with Issues off, delete `.github/ISSUE_TEMPLATE/`, whose forms are then unreachable. Sponsorships on, so that `.github/FUNDING.yml` shows the Sponsor button.
-   - **Pull requests** (Settings, General): allow squash merging only. GitHub adds rebase-merged commits without a signature, so the signature rule below would refuse them.
-   - **Rulesets** (Settings, Rulesets): one on the default branch that restricts deletions, blocks force pushes, requires signed commits and a linear history, with no bypass; one on `refs/tags/v*` that restricts updates and deletions and blocks force pushes, and leaves creations free.
-   - **Code security** (Settings, Advanced Security): secret scanning and push protection on, private vulnerability reporting on (`SECURITY.md` names it), Dependabot alerts on.
+   - **Pull requests** (Settings, General): allow merge commits only. They bring every signed commit of the branch to the default branch as it is; squashing puts one commit signed by GitHub in their place, and rebase-merged commits come without a signature, which the rule below refuses. The same rule refuses the merge while a commit of the branch is unsigned.
+   - **Rulesets** (Settings, Rulesets): one on the default branch that restricts deletions, blocks force pushes and requires signed commits, with no bypass and no linear history, which would refuse a merge commit; where the project makes releases, one on `refs/tags/v*` that restricts updates and deletions and blocks force pushes, and leaves creations free.
+   - **Code security** (Settings, Advanced Security): secret scanning and push protection on, private vulnerability reporting on (`SECURITY.md` names it), Dependabot alerts and security updates on.
    - **Releases** (Settings, General): immutable releases on, before the first release exists. The release job of `ci.yml` keeps the order this needs: it attaches the files that the build job left in `.tmp.nosync/dist/` to a draft, compares them and only then publishes the release; without such files it stops before the draft exists.
-   - **Actions** (Settings, Actions, General): require actions to be pinned to a full-length commit SHA; workflow permissions read-only; workflows may not create or approve pull requests; fork pull requests from every outside contributor need approval; artifacts and logs are kept for 14 days.
+   - **Actions** (Settings, Actions, General): require actions to be pinned to a full-length commit SHA; workflow permissions read-only; workflows may not create or approve pull requests; fork pull requests from every outside contributor need approval; artifacts, logs and the results of the checks are kept for 90 days, the longest period GitHub allows for a public repository.
    - **Commits:** messages follow Conventional Commits, in English and ASCII, and are signed; `cliff.toml` lists them by type as release notes.
 9. On a machine without git hooks of its own, enable the pre-commit secret scan in the clone with `git config core.hooksPath .githooks` (requires the `gitleaks` CLI). The setting takes the place of any `core.hooksPath` set for the whole machine: where one is set, its hooks no longer run in this clone, so leave the step out. The scan uses the default rules of gitleaks. Only a project that discloses a demo credential needs a `.gitleaks.toml`, which extends the default rules and excuses that one value.
 10. Run `tools/setup.sh`. It exits with 1 and names each file and each line while it finds anything of the template. Once it exits with 0 and you have read your texts, run the command it prints: it removes the setup files, which a finished repository does not need: this one, the script, the tests of the scripts, and the workflow that runs both. `tools/check.sh` stays and runs every check of the repository.
+
+## A repository for a publication
+
+The repository of a thesis, a report or a paper follows the same steps and differs in these parts:
+
+| Part | In the repository of a publication |
+| --- | --- |
+| `README.md` | the sections Abstract, Publication, Version of record, The work in brief, Contents, Reproducing, Limitations, Corrections, Citation, Licence and Contact in place of those of the skeleton, and a badge each for the DOI, the licence of the text and that of the code |
+| `CITATION.cff` | the sources at the top level, the publication with its DOI under `preferred-citation`, of type `thesis`, `report`, `article` or `conference-paper`, and a `message` that says which of the two to cite |
+| `LICENSES/`, `REUSE.toml`, `NOTICE` | the licence of the text beside that of the code: `reuse download CC-BY-4.0`, for example, adds its wording, `REUSE.toml` assigns the paths, and `NOTICE` says the same in words |
+| the deposited file | kept byte for byte: its SHA-256 in `SHA256SUMS`, and `-text -diff` for its path in `.gitattributes` |
+| `ERRATA.md` | the corrections, since the deposited file never changes |
+| Homepage, in step 8 | the DOI as a link, in place of the website |

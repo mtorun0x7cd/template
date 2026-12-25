@@ -1,5 +1,5 @@
 <!--
-SPDX-FileCopyrightText: 2026 Mert Torun
+SPDX-FileCopyrightText: Mert Torun
 SPDX-License-Identifier: MIT
 -->
 
@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
 
 A GitHub repository template for my projects. A repository created from it starts with the files each of them carries: a README skeleton, citation metadata in the Citation File Format, licensing information as REUSE defines it, a security policy, contribution notes, an issue form, the sponsor links, Dependabot updates for the pinned actions and check tools, workflows for Markdown lint, citation metadata, licensing information and a secret scan, one script that runs these checks on a workstation as the workflows run them, an opt-in pre-commit secret scan, release notes from the commit history, and a social card with the script that renders it. The author, the copyright holder and the contact address in these files are mine; whoever else uses the template replaces them as well.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-1D4ED8?style=flat)](LICENSE)
+[![Licence: MIT](https://img.shields.io/badge/Licence-MIT-1D4ED8?style=flat)](LICENSE)
 
 ## Usage
 
@@ -29,10 +29,10 @@ A GitHub repository template for my projects. A repository created from it start
 | `LICENSES/`, `REUSE.toml` | the licence text in the form REUSE 3.3 expects, and the licence and copyright of the files without room for an SPDX comment | extended for every licence and every such file the project adds |
 | `SECURITY.md` | the security policy of this template, in five sections | rewritten for the project |
 | `CONTRIBUTING.md` | how to report, propose and check a change, and how to make a release | rewritten for the project |
-| `.github/ISSUE_TEMPLATE/` | an issue form for factual corrections, and a link to the security policy | the repository name filled |
+| `.github/ISSUE_TEMPLATE/` | an issue form for factual corrections beside the blank issue, and a link to the security policy | the repository name filled |
 | `.github/workflows/` | `ci.yml`, a build job as a stub and a release job, which publishes the files of the build with the message of the signed tag as the notes, once the files on GitHub match the build; `docs.yml`, Markdown lint; `checks.yml`, citation metadata and licensing information; `secret-scan.yml`, gitleaks over the history | build and test steps added to `ci.yml` |
 | `.github/dependabot.yml` | one pull request a month that raises the pinned actions and check tools | the package ecosystems of the project added |
-| `.github/FUNDING.yml` | the sponsor links: GitHub Sponsors and Buy Me a Coffee, and the support page once it is online | kept |
+| `.github/FUNDING.yml` | the sponsor links: GitHub Sponsors, Buy Me a Coffee and the support page of my website | kept |
 | `tools/check.sh` | the checks of the workflows, one per argument, with exit status 0 for a pass, 1 for a finding, 2 for a tool error and 3 for a skipped check | extended by the checks of the project |
 | `tools/requirements.txt`, `tools/package.json` | the versions of the tools `tools/check.sh` runs | kept |
 | `.githooks/pre-commit` | a gitleaks scan of the staged changes, enabled per clone | kept |
@@ -44,7 +44,7 @@ A GitHub repository template for my projects. A repository created from it start
 
 ## Checks
 
-Besides the stubs of `ci.yml`, every push to `main` and every pull request runs these checks, each through `tools/check.sh`, which runs them on a workstation as well:
+Every push to `main` and every pull request runs these checks, each through `tools/check.sh`, which runs them on a workstation as well:
 
 - `docs.yml` lints the Markdown files with markdownlint-cli2 and the rules of [`.markdownlint.jsonc`](.markdownlint.jsonc);
 - `checks.yml` validates the citation files (`*.cff`) with cffconvert and against schema 1.2.0 through a plain YAML loader, and checks with reuse that every file carries its licence and copyright;
@@ -62,6 +62,7 @@ A fourth workflow, `template.yml`, runs `tools/setup.sh`. In a repository create
 - Versions: the template has no tags and no releases, and the citation skeleton carries no version. A project adds `version` and `date-released` at its first release.
 - A banner image in the README. The social card serves only as the preview image of links, uploaded under the repository settings.
 - A code of conduct, a pull request template and `codemeta.json`. A project adds them where it needs them; `codemeta.json` repeats the citation metadata and so needs a check that both agree.
+- The files of a publication, such as the deposited file with its checksum, a notice and a list of errata. [`docs/TEMPLATE.md`](docs/TEMPLATE.md) says what the repository of a thesis, a report or a paper adds.
 - A changelog file. `cliff.toml` writes the release notes from the commit history when they are needed.
 
 <!-- TEMPLATE END -->
@@ -77,8 +78,7 @@ mtorun0x7cd
 
 - **Website**: [mtorun0x7cd.com](https://mtorun0x7cd.com)
 - **Email**: [info@mtorun0x7cd.com](mailto:info@mtorun0x7cd.com)
-- **LinkedIn**: [linkedin.com/in/mtorun0x7cd](https://www.linkedin.com/in/mtorun0x7cd)
 - **ORCID**: [orcid.org/0009-0003-7932-9043](https://orcid.org/0009-0003-7932-9043)
+- **LinkedIn**: [linkedin.com/in/mtorun0x7cd](https://www.linkedin.com/in/mtorun0x7cd)
 - **GitHub**: [github.com/mtorun0x7cd](https://github.com/mtorun0x7cd)
-- **Reddit**: [reddit.com/user/MTORUN0X7CD](https://www.reddit.com/user/MTORUN0X7CD)
-- **Buy Me a Coffee**: [buymeacoffee.com/mtorun0x7cd](https://buymeacoffee.com/mtorun0x7cd)
+- **Instagram**: [instagram.com/iammtorun0x7cd](https://www.instagram.com/iammtorun0x7cd)
