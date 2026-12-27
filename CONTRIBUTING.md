@@ -51,4 +51,4 @@ A run that fails publishes nothing. Neither the tag nor a published release chan
 
 ## Contact
 
-Mert Torun, M.Sc.: <info@mtorun0x7cd.com> · <https://mtorun0x7cd.com>
+Mert Torun, M.Sc.: <https://mtorun0x7cd.com/contact>

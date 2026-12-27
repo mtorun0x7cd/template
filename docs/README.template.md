@@ -69,12 +69,6 @@ Released under the [MIT License](LICENSE). The fonts in `docs/social/fonts/` are
 
 ## Contact
 
-**Mert Torun, M.Sc.**: Verification of Safety-Critical Systems · Information Security  
-mtorun0x7cd
+**Mert Torun, M.Sc.**: Verification of Safety-Critical Systems · Information Security
 
-- **Website**: [mtorun0x7cd.com](https://mtorun0x7cd.com)
-- **Email**: [info@mtorun0x7cd.com](mailto:info@mtorun0x7cd.com)
-- **ORCID**: [orcid.org/0009-0003-7932-9043](https://orcid.org/0009-0003-7932-9043)
-- **LinkedIn**: [linkedin.com/in/mtorun0x7cd](https://www.linkedin.com/in/mtorun0x7cd)
-- **GitHub**: [github.com/mtorun0x7cd](https://github.com/mtorun0x7cd)
-- **Instagram**: [instagram.com/iammtorun0x7cd](https://www.instagram.com/iammtorun0x7cd)
+The [Contact](https://mtorun0x7cd.com/contact) page of my website says how to reach me.
