@@ -32,4 +32,4 @@ A placeholder that has the form of a credential, such as `<api-token>`, is not a
 
 <!-- TEMPLATE: state what a reporter can expect, without promising a response time. -->
 
-Reports are read. A reply or a fix is not guaranteed.
+I will confirm receipt as soon as I have read your report; how long a fix takes depends on the vulnerability.
