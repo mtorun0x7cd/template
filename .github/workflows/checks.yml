@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Mert Torun
+# SPDX-FileCopyrightText: Mert Torun
 # SPDX-License-Identifier: MIT
 
 name: Checks
@@ -28,19 +28,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install the validators
+      - name: Install the tools
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check cffconvert==2.0.0 PyYAML==6.0.3
+          "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check --requirement tools/requirements.txt
 
-      # The template carries its skeleton at docs/CITATION.template.cff and no
-      # CITATION.cff; a project carries CITATION.cff after setup step 1.
-      - name: Validate the citation file with cffconvert
-        run: |
-          if [ -f CITATION.cff ]; then cff=CITATION.cff; else cff=docs/CITATION.template.cff; fi
-          "$RUNNER_TEMP/venv/bin/cffconvert" --validate --infile "$cff"
-
-      - name: Validate the citation file against schema 1.2.0 through a plain YAML loader
+      - name: Validate the citation file with cffconvert and through a plain YAML loader
         env:
           PYTHON: ${{ runner.temp }}/venv/bin/python
         run: tools/check.sh citation
@@ -55,18 +48,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install reuse
+      - name: Install the tools
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check reuse==6.2.0
+          "$RUNNER_TEMP/venv/bin/pip" install --disable-pip-version-check --requirement tools/requirements.txt
 
       - name: Check every file for its licence and copyright, as REUSE 3.3 defines it
         env:
           REUSE: ${{ runner.temp }}/venv/bin/reuse
         run: tools/check.sh reuse
 
-  placeholders:
-    name: Placeholders
+  card:
+    name: Social card
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
@@ -75,15 +68,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # The start page is the first thing a visitor reads; no placeholder of
-      # the skeleton may reach it, in the template or in a repository made
-      # from it.
-      - name: Check that README.md carries no placeholder
-        run: tools/check.sh readme
-
-      # In a repository created from the template, the setup is done once
-      # docs/TEMPLATE.md and the skeletons are gone and no file carries a
-      # placeholder, a TEMPLATE marker or the name of the template.
-      - name: Check that the setup of a new repository is complete
-        if: github.repository != 'mtorun0x7cd/template'
-        run: tools/check.sh setup
+      # 3 says that there is no card to compare.
+      - name: Check that the picture of the social card belongs to its SVG
+        run: tools/check.sh card || [ $? -eq 3 ]

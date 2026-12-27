@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Mert Torun
+# SPDX-FileCopyrightText: Mert Torun
 # SPDX-License-Identifier: MIT
 
 name: CI
@@ -9,6 +9,7 @@ on:
     tags: ['v*']
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -28,17 +29,21 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Replace with the real toolchain setup and build for this project.
+      # TEMPLATE BEGIN: put the toolchain, the tests and the build of the project here.
       - name: Build
         run: echo "Add the build for this project's toolchain."
-      - name: Upload artifacts
+      # TEMPLATE END
+      - name: Upload the files of the build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deliverables
           path: .tmp.nosync/dist/*
-          # Set to "error" once a real build produces deliverables here.
+          include-hidden-files: true # the folder .tmp.nosync counts as hidden
+          # TEMPLATE: set this to error once the build leaves its files there.
           if-no-files-found: ignore
 
+  # A version tag releases the files that the build job made, with the message of
+  # the tag as the notes; CONTRIBUTING.md gives the steps.
   release:
     name: Publish release
     needs: build
@@ -47,46 +52,42 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Build deliverables
-        run: echo "Rebuild release deliverables into .tmp.nosync/dist/."
-      # With immutable releases on, a published release takes no further file,
-      # and its tag can neither move nor be used again. The release is therefore
-      # created as a draft, gets its files, and is published only once the files
-      # on GitHub match the build; a build that leaves .tmp.nosync/dist/ empty
-      # stops the job before the draft is created.
-      - name: Create the release as a draft and attach the deliverables
-        id: draft
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+      - name: Check that the tag and the files give the same version
+        run: tools/check.sh release
+      # Fails, before a release exists, where the build left no file.
+      - name: Download the files of the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          draft: true
-          files: .tmp.nosync/dist/*
-          fail_on_unmatched_files: true
-          # Static body only. Do NOT use generate_release_notes: re-pushing a tag
-          # duplicates the changelog.
-          body: |
-            Release ${{ github.ref_name }}. See the README for documentation.
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: deliverables
+          path: .tmp.nosync/dist
+      # With immutable releases on, a published release takes no further file, and
+      # its tag can neither move nor be used again. The release therefore stays a
+      # draft until the files on GitHub match the build. A repeated run goes on
+      # with the draft it finds.
+      - name: Create the release as a draft and attach the files
+        run: |
+          set -euo pipefail
+          draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          case $draft in
+            none) gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag .tmp.nosync/dist/* ;;
+            true) gh release upload "$GITHUB_REF_NAME" --clobber .tmp.nosync/dist/* ;;
+            *) echo "$GITHUB_REF_NAME is published already" >&2; exit 1 ;;
+          esac
       # GitHub reports the SHA-256 of each attached file as its digest. A file
       # that is missing, renamed, extra or without a digest leaves the release
       # a draft.
       - name: Check the attached files against the build
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_ID: ${{ steps.draft.outputs.id }}
         run: |
           set -euo pipefail
           (cd .tmp.nosync/dist && sha256sum -- *) | sed 's/^/sha256:/' | sort > "$RUNNER_TEMP/built.txt"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" \
-            --jq '.[] | "\(.digest)  \(.name)"' | sort > "$RUNNER_TEMP/attached.txt"
+          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[] | "\(.digest)  \(.name)"' | sort > "$RUNNER_TEMP/attached.txt"
           diff -u "$RUNNER_TEMP/built.txt" "$RUNNER_TEMP/attached.txt"
       - name: Publish the release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_ID: ${{ steps.draft.outputs.id }}
-        run: gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -F draft=false --jq .html_url
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false

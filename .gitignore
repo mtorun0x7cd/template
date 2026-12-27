@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Mert Torun
+# SPDX-FileCopyrightText: Mert Torun
 # SPDX-License-Identifier: MIT
 
 # Build artifacts are isolated under .tmp.nosync/ (the .nosync suffix keeps iCloud
@@ -16,6 +16,5 @@ Thumbs.db
 .vscode/
 *.swp
 *~
-
-# Add language-specific build outputs and dependency directories for the
-# toolchain actually used (e.g. target/, __pycache__/, node_modules/, bin/, obj/).
+# TEMPLATE: add the build outputs and dependency folders of the toolchain, such as
+# TEMPLATE: target/, __pycache__/ or node_modules/.

@@ -1,15 +1,29 @@
-# SPDX-FileCopyrightText: 2026 Mert Torun
+# SPDX-FileCopyrightText: Mert Torun
 # SPDX-License-Identifier: MIT
 
-# Every repository keeps the github-actions block, which updates the pinned
-# actions. A project adds one block for each package ecosystem it carries (pip,
-# maven, npm, nuget, composer, ...); a finished project kept as a record keeps
-# the github-actions block alone.
 version: 2
-updates:
-  - package-ecosystem: github-actions
-    directory: /
+
+# One pull request a month raises every pinned version: the actions of the
+# workflows and the tools of tools/check.sh.
+multi-ecosystem-groups:
+  pinned-versions:
     schedule:
       interval: monthly
     commit-message:
       prefix: ci
+
+# TEMPLATE: add one entry for each package ecosystem of the project; a finished
+# TEMPLATE: project kept as a record keeps the first entry alone.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: pinned-versions
+  - package-ecosystem: pip
+    directory: /tools
+    patterns: ["*"]
+    multi-ecosystem-group: pinned-versions
+  - package-ecosystem: npm
+    directory: /tools
+    patterns: ["*"]
+    multi-ecosystem-group: pinned-versions

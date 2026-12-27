@@ -1,6 +1,9 @@
+# SPDX-FileCopyrightText: Mert Torun
+# SPDX-License-Identifier: MIT
+
 cff-version: 1.2.0
 title: "{{PROJECT_NAME}}"
-message: "If you use this software, please cite it using the metadata below."
+message: "If you use this work, please cite it using the metadata below."
 type: software
 abstract: >-
   {{ABSTRACT}}
@@ -8,15 +11,12 @@ authors:
   - given-names: Mert
     family-names: Torun
     email: info@mtorun0x7cd.com
-    # Keep the affiliation for work done at the university; remove the line for
-    # independent work, which names no institution.
+    # TEMPLATE: keep the affiliation for work done at the university only.
     affiliation: Technische Hochschule Köln
     orcid: "https://orcid.org/0009-0003-7932-9043"
 license: MIT
 repository-code: "https://github.com/mtorun0x7cd/{{REPO_SLUG}}"
 keywords:
   - "{{KEYWORDS}}"
-# Add version and date-released at the first release, both taken from its tag;
-# a repository without releases carries neither.
-# Add a preferred-citation block of type article/conference-paper only when an
-# accompanying publication exists.
+# TEMPLATE: where a publication belongs to the project, add it as
+# TEMPLATE: preferred-citation, of type article, conference-paper, report or thesis.
