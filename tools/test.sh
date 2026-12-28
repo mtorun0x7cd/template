@@ -29,12 +29,13 @@ trap 'rm -rf "$work"' EXIT
 git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf "$work/files.tar" || exit 2
 
 # Commits every file of the copy. commit-tree runs no hook and signs nothing, so
-# the settings of the machine do not reach the copy.
+# the settings of the machine do not reach the copy. SIDE, where it is set, names a
+# second parent, which makes the commit a merge.
 commit() {
     local tree parent id
     parent=$(git rev-parse --quiet --verify HEAD)
     git add -A && tree=$(git write-tree) &&
-        id=$(git commit-tree -m "Test" ${parent:+-p "$parent"} "$tree") && git update-ref HEAD "$id"
+        id=$(git commit-tree -m "Test" ${parent:+-p "$parent"} ${SIDE:+-p "$SIDE"} "$tree") && git update-ref HEAD "$id"
 }
 
 # Replaces a text and fails where it is missing, so that no case passes by
@@ -246,16 +247,20 @@ expect 0 'reuse: a project of another owner' 'tools/check.sh reuse' 'complete &&
 expect 1 'reuse: a file without a licence' 'tools/check.sh reuse' 'echo text >new.txt'
 expect 2 'reuse: not installed' 'REUSE=no-such-tool tools/check.sh reuse'
 
-# The stand-in finds a secret where a commit holds the file planted.txt, and
-# fails where one holds broken.txt.
+# The stand-in reads the history as gitleaks does, with the options it is given,
+# finds a secret where a commit adds the file planted.txt, and fails where one
+# adds broken.txt.
 # shellcheck disable=SC2016 # the stand-in expands these when it runs
-printf '%s\n' '#!/bin/sh' 'while [ "$1" != --exit-code ]; do shift; done' \
-    'git cat-file -e HEAD:planted.txt 2>/dev/null && exit "$2"' \
-    '! git cat-file -e HEAD:broken.txt 2>/dev/null' >"$work/gitleaks"
+printf '%s\n' '#!/bin/sh' 'while [ "$1" != --exit-code ]; do shift; done' 'code=$2 options=' \
+    'case $3 in --log-opts=*) options=${3#*=} ;; esac' \
+    'added=$(git log --format= --name-only ${options:---full-history --all}) || exit 1' \
+    'case $added in *planted.txt*) exit "$code" ;; *broken.txt*) exit 1 ;; esac' >"$work/gitleaks"
 chmod +x "$work/gitleaks"
 export GITLEAKS="$work/gitleaks"
 expect 0 'secrets: the repository as it is' 'tools/check.sh secrets'
 expect 1 'secrets: a secret in a commit' 'tools/check.sh secrets' 'echo x >planted.txt && commit'
+expect 1 'secrets: a secret that only a merge commit brings' 'tools/check.sh secrets' \
+    'commit && echo x >planted.txt && SIDE=HEAD^ commit'
 expect 2 'secrets: gitleaks fails' 'tools/check.sh secrets' 'echo x >broken.txt && commit'
 expect 2 'secrets: gitleaks is not installed' 'GITLEAKS=no-such-tool tools/check.sh secrets'
 expect 2 'secrets: a shallow clone' 'tools/check.sh secrets' 'git rev-parse HEAD >.git/shallow'
