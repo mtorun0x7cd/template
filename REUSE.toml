@@ -34,3 +34,12 @@ path = ["docs/social/social-card.png", "docs/social/social-card.sha256"]
 precedence = "override"
 SPDX-FileCopyrightText = "Mert Torun"
 SPDX-License-Identifier = "MIT"
+
+# The social card shows the lettering mtorun0x7cd, which the MIT licence of the
+# other files does not cover. This entry takes the place of the one above for the
+# picture; the SVG says the same beside the shapes.
+[[annotations]]
+path = ["docs/social/social-card.png"]
+precedence = "override"
+SPDX-FileCopyrightText = "Mert Torun"
+SPDX-License-Identifier = "MIT AND LicenseRef-mtorun0x7cd-lettering"

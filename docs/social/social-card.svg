@@ -16,8 +16,15 @@
       590h520v10h-520z M830 590h220v10h-220z M1130 590h150v10h-150z M100 600h580v10h-580z M800 600h280v10h-280z
       M1100 600h180v10h-180z M0 610h1280v30h-1280z"/>
   </g>
-  <!-- The name mtorun0x7cd, drawn as shapes. -->
   <g id="wordmark" shape-rendering="crispEdges">
+    <!--
+      SPDX-SnippetBegin
+      SPDX-SnippetCopyrightText: Mert Torun
+      SPDX-License-Identifier: LicenseRef-mtorun0x7cd-lettering
+
+      The lettering mtorun0x7cd, drawn as shapes. The MIT licence of the rest of
+      this file does not cover it.
+    -->
     <path fill="#e6e4df" d="M80 70h10v5h-10z M95 70h5v5h-5z M80 75h5v20h-5z M90 75h5v20h-5z M100 75h5v20h-5z M115 60h5v10h-5z M110
       70h20v5h-20z M115 75h5v15h-5z M130 85h5v5h-5z M120 90h10v5h-10z M145 70h15v5h-15z M140 75h5v15h-5z M160
       75h5v15h-5z M145 90h15v5h-15z M170 70h5v5h-5z M180 70h10v5h-10z M170 75h10v5h-10z M190 75h5v5h-5z M170
@@ -28,6 +35,7 @@
       M300 80h5v5h-5z M295 85h5v5h-5z M305 85h5v5h-5z M290 90h5v5h-5z M310 90h5v5h-5z M320 60h25v5h-25z M340
       65h5v5h-5z M335 70h5v5h-5z M330 75h5v5h-5z M325 80h5v15h-5z M355 70h20v5h-20z M350 75h5v15h-5z M355
       90h20v5h-20z M400 60h5v10h-5z M385 70h20v5h-20z M380 75h5v15h-5z M400 75h5v15h-5z M385 90h20v5h-20z"/>
+    <!-- SPDX-SnippetEnd -->
   </g>
   <text x="77" y="404" font-family="IBM Plex Sans" font-size="70" font-weight="600" fill="#e6e4df">{{PROJECT_NAME}}</text>
   <text x="80" y="470" font-family="IBM Plex Sans" font-size="35" fill="#a8a59f">{{TAGLINE}}</text>

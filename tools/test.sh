@@ -66,8 +66,8 @@ complete() {
 }
 
 # What another owner does who changes the lines the check names and no other: the
-# details, the notice in LICENSE and the wordmark, which is taken off the card; then
-# the card is rendered again.
+# details, the notice in LICENSE and the wordmark, which is taken off the card with
+# all that docs/TEMPLATE.md says goes with it; then the card is rendered again.
 hand_over() { # [<given name> <surname>]
     local given=${1:-Alice} surname=${2:-Example} path line
     replace LICENSE 'Mert Torun' "$given $surname" || return 1
@@ -77,8 +77,12 @@ hand_over() { # [<given name> <surname>]
             s/mtorun0x7cd/alice/g; s/0009-0003-7932-9043/0000-0002-1825-0097/g;
             s/\bMert\b/$ENV{GIVEN}/g; s/\bTorun\b/$ENV{SURNAME}/g }' "$path"
     done <"$work/named"
-    ! grep -q 'draws the wordmark' "$work/named" ||
+    if grep -q 'the wordmark mtorun0x7cd or its terms' "$work/named"; then
         perl -0pi -e 's/ *<g id="wordmark".*?<\/g>\n//s' docs/social/social-card.svg
+        git rm -q LICENSES/LicenseRef-mtorun0x7cd-lettering.txt || return 1
+        perl -0pi -e 's/\n\n# The social card shows the lettering.*/\n/s' REUSE.toml
+        perl -pi -e 's/ The lettering mtorun0x7cd on the social card is not.*//' README.md
+    fi
     docs/social/render.sh
 }
 
@@ -177,6 +181,11 @@ expect 1 'setup: another owner, the given name of the author kept' "$other" \
     "complete && hand_over && perl -pi -e 's/(given-names: ).*/\${1}Mert/' CITATION.cff"
 expect 1 'setup: another owner, the wordmark of the author kept' "$other" \
     'complete && hand_over && git show HEAD:docs/social/social-card.svg | grep "M80 70h10v5h-10z" >docs/mark.svg'
+expect 1 'setup: another owner, a sentence on the wordmark of the author kept' "$other" \
+    "complete && hand_over && echo 'The lettering mtorun0x7cd has its own terms.' >>README.md"
+expect 1 'setup: another owner, the terms of the wordmark kept with another name in them' "$other" \
+    'complete && hand_over && git show HEAD:LICENSES/LicenseRef-mtorun0x7cd-lettering.txt |
+        sed "s/mtorun0x7cd/alice/g; s/Mert Torun/Alice Example/" >LICENSES/LicenseRef-mtorun0x7cd-lettering.txt'
 expect 0 'setup: another owner whose name holds that of the author' "$other" 'complete && hand_over Torunn Hansen'
 expect 0 'setup: another owner of the same surname' "$other" 'complete && hand_over Ada Torun'
 expect 0 'setup: another owner of the same given name' "$other" 'complete && hand_over Mert Example'
@@ -232,6 +241,8 @@ expect 2 'citation: no citation file' 'tools/check.sh citation' "git rm -q $cff"
 expect 2 'citation: a Python that does not start' 'PYTHON=false tools/check.sh citation'
 
 expect 0 'reuse: the repository as it is' 'tools/check.sh reuse'
+expect 0 'reuse: a project of the author' 'tools/check.sh reuse' complete
+expect 0 'reuse: a project of another owner' 'tools/check.sh reuse' 'complete && hand_over'
 expect 1 'reuse: a file without a licence' 'tools/check.sh reuse' 'echo text >new.txt'
 expect 2 'reuse: not installed' 'REUSE=no-such-tool tools/check.sh reuse'
 
