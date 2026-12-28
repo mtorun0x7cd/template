@@ -265,21 +265,21 @@ expect 2 'secrets: a folder inside another repository' 'inner/tools/check.sh sec
 
 # Tags the commit with a message. The signature is a stand-in: the check asks
 # whether there is one, not whose it is.
-tag() { # <version>
+tag() { # <version> [<message>]
     local id
     id=$(printf '%s\n' "object $(git rev-parse HEAD)" 'type commit' "tag v$1" 'tagger test <test@example.org> 0 +0000' \
-        '' Notes '-----BEGIN SSH SIGNATURE-----' example '-----END SSH SIGNATURE-----' | git mktag) &&
+        '' "${2-Notes}" '-----BEGIN SSH SIGNATURE-----' example '-----END SSH SIGNATURE-----' | git mktag) &&
         git update-ref "refs/tags/v$1" "$id"
 }
 
-# Gives the files their version and tags the commit.
+# Gives the files their version and tags the commit, which main at the remote holds.
 release() { # <version of the tag> [<version of the files>]
     local version=${2:-1.2.3}
     git mv docs/CITATION.template.cff CITATION.cff &&
         printf 'version: "%s"\ndate-released: "2026-01-31"\n' "$version" >>CITATION.cff &&
         printf '[project]\nversion = "%s"\n' "$version" >pyproject.toml &&
         printf '{\n  "version": "%s"\n}\n' "$version" >package.json &&
-        commit && tag "$1"
+        commit && git update-ref refs/remotes/origin/main HEAD && tag "$1"
 }
 expect 3 'release: no version tag' 'tools/check.sh release'
 expect 0 'release: tag and files agree' 'tools/check.sh release' 'release 1.2.3'
@@ -323,6 +323,13 @@ expect 1 'release: a tag without a message' 'tools/check.sh release' \
     "release 1.2.3 && git tag -d v1.2.3 && git -c tag.gpgSign=false tag v1.2.3"
 expect 1 'release: a tag without a signature' 'tools/check.sh release' \
     "release 1.2.3 && git tag -d v1.2.3 && git -c tag.gpgSign=false tag -a -m Notes v1.2.3"
+expect 1 'release: a signed tag with an empty message' 'tools/check.sh release' "release 1.2.3 && tag 1.2.3 ''"
+expect 1 'release: a tag on a commit that main does not hold' 'tools/check.sh release' \
+    'release 1.2.3 && git update-ref refs/remotes/origin/main HEAD^'
+expect 0 'release: a tag on a commit that main has passed' 'tools/check.sh release' \
+    'release 1.2.3 && commit && git update-ref refs/remotes/origin/main HEAD && git update-ref HEAD HEAD^'
+expect 2 'release: a clone without main' 'tools/check.sh release' \
+    'release 1.2.3 && git update-ref -d refs/remotes/origin/main'
 started='GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v1.2.3 tools/check.sh release'
 expect 0 'release: started by the final tag beside a candidate' "$started" 'release 1.2.3 && tag 1.2.3-rc.1'
 expect 1 'release: started by the final tag, the files give the candidate' "$started" \

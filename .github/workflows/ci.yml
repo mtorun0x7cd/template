@@ -59,7 +59,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check that the tag and the files give the same version
+      - name: Check the tag, its commit and the version in the files
         run: tools/check.sh release
       # Fails, before a release exists, where the build left no file.
       - name: Download the files of the build
