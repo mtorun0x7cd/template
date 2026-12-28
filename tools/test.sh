@@ -339,6 +339,20 @@ expect 1 'release: two tags on one commit, the files give one of them' 'tools/ch
 expect 3 'release: started by a tag that is no version' \
     'GITHUB_REF_TYPE=tag GITHUB_REF_NAME=vnext tools/check.sh release' 'release 1.2.3'
 
+# Runs the step of ci.yml that drafts the release, with a stand-in for gh, which
+# knows no release yet and prints what it is asked to create.
+# shellcheck disable=SC2016 # the stand-in expands these when it runs
+mkdir "$work/bin" && printf '%s\n' '#!/bin/sh' '[ "$2" = create ] && echo "$*"' >"$work/bin/gh" && chmod +x "$work/bin/gh"
+drafts() { # <tag> <what the call has to hold>
+    "${PYTHON:-python3}" -c 'import yaml
+steps = yaml.safe_load(open(".github/workflows/ci.yml"))["jobs"]["release"]["steps"]
+print(next(step["run"] for step in steps if "gh release create" in step.get("run", "")))' >"$work/draft.sh" &&
+        PATH="$work/bin:$PATH" GITHUB_REF_NAME=$1 bash "$work/draft.sh" | grep -F -e "$2"
+}
+expect 0 'draft: a version with a hyphen is a pre-release' 'drafts v1.2.3-rc.1 --prerelease=true'
+expect 0 'draft: a version without one is none' 'drafts v1.2.3 --prerelease=false'
+expect 0 'draft: a hyphen behind a plus sign is none' 'drafts v1.2.3+build-5 --prerelease=false'
+
 # Every check in one run: 2 beats 1, 1 beats 0, and 3 needs that all are skipped.
 expect 0 'all: every check holds' 'tools/check.sh all'
 expect 1 'all: a finding between checks that hold' 'tools/check.sh all' "echo '#No space' >new.md"
