@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 # Project template
 
-A GitHub repository template for my projects. A repository created from it starts with a README skeleton, citation metadata, licensing information, a security policy and the workflows that check them. The author, the contact address and the lettering in these files are mine; whoever else uses the template puts their own there, and adds their copyright notice to the files they rewrite.
+A GitHub repository template for my projects. A repository created from it starts with a README skeleton, citation metadata, licensing information, a security policy and the workflows that check them. The author, the contact address and the lettering in these files are mine; whoever else uses the template puts their own details there, removes the lettering and its terms, and adds their copyright notice to the files they rewrite.
 
 [![Licence: MIT](https://img.shields.io/badge/Licence-MIT-1D4ED8?style=flat)](LICENSE)
 
