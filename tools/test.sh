@@ -117,6 +117,7 @@ template='GITHUB_REPOSITORY=mtorun0x7cd/template tools/setup.sh'
 project='GITHUB_REPOSITORY=mtorun0x7cd/example tools/setup.sh'
 other='GITHUB_REPOSITORY=alice/example tools/setup.sh'
 expect 0 'setup: the template itself' "$template"
+expect 0 'setup: the template itself, where git always colours' "$template" 'git config color.ui always'
 expect 1 'setup: the template speaks of itself outside the marks' "$template" \
     "echo 'This template has a new rule.' >>CONTRIBUTING.md"
 expect 1 'setup: a text of the template without its end mark' "$template" \
@@ -137,6 +138,9 @@ expect 0 'setup: complete, with a variable of the name of a placeholder' "$proje
     "complete && echo 'project(\${PROJECT_NAME})' >>README.md && echo 'print(f\"{STATUS}\")' >status.py"
 expect 1 'setup: half a sentence of the template left' "$project" \
     "complete && echo 'It holds a tool, which every repository created from it inherits.' >>SECURITY.md"
+expect 1 'setup: the same, where git always colours' "$project" \
+    "complete && echo 'It holds a tool, which every repository created from it inherits.' >>SECURITY.md &&
+        git config color.ui always"
 expect 1 'setup: a short sentence of the template left' "$project" \
     "complete && echo 'The newest state is kept; there are no versions.' >>SECURITY.md"
 expect 1 'setup: a comment of CONTRIBUTING.md left without its mark' "$project" \

@@ -92,7 +92,7 @@ stop() {
 searched=(. "${setup_files[@]/#/:(exclude)}")
 search() { # <option of git grep>...
     local rc=0
-    git grep --untracked -I "$@" -- "${searched[@]}" || rc=$?
+    git grep --untracked --no-color -I "$@" -- "${searched[@]}" || rc=$?
     [ "$rc" -le 1 ] || stop "git grep failed with exit code $rc"
     return "$rc"
 }
@@ -219,7 +219,7 @@ while IFS= read -r text; do
 done <<<"$listed"
 marked=$(search -nF "${patterns[@]}")
 names=$(tr -d '{}' <<<"$listed" | paste -s -d '|' -)
-damaged=$(git grep --untracked -nE "(^|[^\$])\{ *($names)([^A-Z_]|$)" -- \
+damaged=$(git grep --untracked --no-color -nE "(^|[^\$])\{ *($names)([^A-Z_]|$)" -- \
     README.md CITATION.cff docs/social/social-card.svg .github/ISSUE_TEMPLATE/config.yml | grep -vE "$placeholder")
 [ -z "$damaged" ] || marked=$marked${marked:+$'\n'}$damaged
 if [ -n "$marked" ]; then
@@ -227,7 +227,7 @@ if [ -n "$marked" ]; then
     finding "the lines above still carry a placeholder or a mark of the template; docs/TEMPLATE.md says what belongs there"
 fi
 
-copied=$({ git grep -hI '' "$template" -- . "${setup_files[@]/#/:(exclude)}" && echo "$template" && search -n ''; } |
+copied=$({ git grep --no-color -hI '' "$template" -- . "${setup_files[@]/#/:(exclude)}" && echo "$template" && search -n ''; } |
     perl -e "$left_over" "$template") || stop "the texts could not be compared"
 if [ -n "$copied" ]; then
     printf '%s\n' "$copied" >&2
