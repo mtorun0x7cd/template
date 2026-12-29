@@ -213,6 +213,8 @@ expect 2 'setup: no guide that lists the placeholders' "$project" 'git rm -q doc
 expect 1 'card: the skeleton is not rendered before it is filled' 'docs/social/render.sh'
 expect 0 'card: rendered in a home folder without fonts' \
     "env -i PATH=\"\$PATH\" HOME=\"\$PWD\" docs/social/render.sh && ! git diff --quiet -- docs/social/social-card.png" fill
+expect 4 'card: an & in the title that is not written as &amp;' 'docs/social/render.sh' \
+    "fill && replace docs/social/social-card.svg '>example<' '>Pulse counter & display<'"
 expect 2 'card: a font is missing' 'docs/social/render.sh' \
     'fill && git rm -q docs/social/fonts/IBMPlexMono-Regular.otf'
 
