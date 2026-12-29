@@ -3,12 +3,13 @@
 # SPDX-License-Identifier: MIT
 #
 # Writes docs/social/social-card.png (1280 x 640) from social-card.svg with
-# rsvg-convert (librsvg), and the SHA-256 of both files to social-card.sha256, by
-# which tools/check.sh card sees that they still belong together. The card is set in IBM Plex Sans and IBM Plex Mono,
-# which lie in the folder fonts, unchanged from https://github.com/IBM/plex; no
-# font of the computer is used. A character they lack is drawn as an empty box,
-# so look at the PNG before the three files are committed together and it is
-# uploaded under Settings, Social preview.
+# rsvg-convert (librsvg), and the SHA-256 of both files to social-card.sha256,
+# by which tools/check.sh card sees that they still belong together. The card is
+# set in IBM Plex Sans and IBM Plex Mono, which lie in the folder fonts,
+# unchanged from https://github.com/IBM/plex; no font of the computer is used. A
+# character they lack is drawn as an empty box, so look at the PNG before the
+# three files are committed together and it is uploaded under Settings, Social
+# preview.
 #
 # Exit status: 0 written; 1 the SVG still carries a placeholder; 2 a tool or a
 # font is missing, so that nothing was written; 4 rsvg-convert failed, as it
