@@ -253,16 +253,19 @@ expect 0 'reuse: a project of another owner' 'tools/check.sh reuse' 'complete &&
 expect 1 'reuse: a file without a licence' 'tools/check.sh reuse' 'echo text >new.txt'
 expect 2 'reuse: not installed' 'REUSE=no-such-tool tools/check.sh reuse'
 
-# The stand-in reads the history as gitleaks does, with the options it is given,
-# finds a secret where a commit adds the file planted.txt, and fails where one
-# adds broken.txt.
+# The stand-in reads the index or the history as gitleaks does, with the options it
+# is given, finds a secret where a change adds the file planted.txt, and fails where
+# one adds broken.txt. Where a variable names other rules than those of the
+# repository, as it does for every case below, it finds nothing.
 # shellcheck disable=SC2016 # the stand-in expands these when it runs
-printf '%s\n' '#!/bin/sh' 'while [ "$1" != --exit-code ]; do shift; done' 'code=$2 options=' \
-    'case $3 in --log-opts=*) options=${3#*=} ;; esac' \
-    'added=$(git log --format= --name-only ${options:---full-history --all}) || exit 1' \
+printf '%s\n' '#!/bin/sh' '[ -z "$GITLEAKS_CONFIG$GITLEAKS_CONFIG_TOML" ] || exit 0' 'read="log --full-history --all"' \
+    'while [ $# -gt 0 ]; do case $1 in --staged) read="diff --cached" ;; --log-opts=*) read="log ${1#*=}" ;;' \
+    '--exit-code) code=$2 ;; esac; shift; done' 'added=$(git $read --format= --name-only) || exit 1' \
     'case $added in *planted.txt*) exit "$code" ;; *broken.txt*) exit 1 ;; esac' >"$work/gitleaks"
 chmod +x "$work/gitleaks"
-export GITLEAKS="$work/gitleaks"
+export GITLEAKS="$work/gitleaks" GITLEAKS_CONFIG=rules.toml GITLEAKS_CONFIG_TOML=rules
+expect 1 'hook: a secret that is staged' "PATH='$work':\$PATH .githooks/pre-commit" \
+    'echo x >planted.txt && git add planted.txt'
 expect 0 'secrets: the repository as it is' 'tools/check.sh secrets'
 expect 1 'secrets: a secret in a commit' 'tools/check.sh secrets' 'echo x >planted.txt && commit'
 expect 1 'secrets: a secret that only a merge commit brings' 'tools/check.sh secrets' \
