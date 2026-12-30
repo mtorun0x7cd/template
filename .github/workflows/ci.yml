@@ -59,7 +59,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check that the tag and the files give the same version
+      - name: Check the tag, its commit and the version in the files
         run: tools/check.sh release
       # Fails, before a release exists, where the build left no file.
       - name: Download the files of the build
@@ -70,13 +70,15 @@ jobs:
       # With immutable releases on, a published release takes no further file, and
       # its tag can neither move nor be used again. The release therefore stays a
       # draft until the files on GitHub match the build. A repeated run goes on
-      # with the draft it finds.
+      # with the draft it finds. A version with a hyphen, such as 1.2.3-rc.1, is a
+      # pre-release; what follows a plus sign is not part of that.
       - name: Create the release as a draft and attach the files
         run: |
           set -euo pipefail
+          case ${GITHUB_REF_NAME%%+*} in *-*) prerelease=true ;; *) prerelease=false ;; esac
           draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null || echo none)
           case $draft in
-            none) gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag .tmp.nosync/dist/* ;;
+            none) gh release create "$GITHUB_REF_NAME" --draft --prerelease="$prerelease" --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag .tmp.nosync/dist/* ;;
             true) gh release upload "$GITHUB_REF_NAME" --clobber .tmp.nosync/dist/* ;;
             *) echo "$GITHUB_REF_NAME is published already" >&2; exit 1 ;;
           esac

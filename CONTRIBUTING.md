@@ -45,7 +45,7 @@ Where this repository makes a release, it follows these steps.
    tools/check.sh release
    ```
 
-3. Once the check exits with 0 and names the files that carry the version, `git push origin v1.2.3` starts the release job of `ci.yml`, which attaches the files of the build job to a draft, compares them and publishes the release.
+3. Once the check exits with 0 and names the files that carry the version, `git push origin v1.2.3` starts the release job of `ci.yml`, which attaches the files of the build job to a draft, compares them and publishes the release; a version with a hyphen, such as 1.2.3-rc.1, becomes a pre-release.
 
 A run that fails publishes nothing. Neither the tag nor a published release changes afterwards; a fault in them is corrected by the next version.
 

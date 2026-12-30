@@ -29,12 +29,13 @@ trap 'rm -rf "$work"' EXIT
 git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf "$work/files.tar" || exit 2
 
 # Commits every file of the copy. commit-tree runs no hook and signs nothing, so
-# the settings of the machine do not reach the copy.
+# the settings of the machine do not reach the copy. SIDE, where it is set, names a
+# second parent, which makes the commit a merge.
 commit() {
     local tree parent id
     parent=$(git rev-parse --quiet --verify HEAD)
     git add -A && tree=$(git write-tree) &&
-        id=$(git commit-tree -m "Test" ${parent:+-p "$parent"} "$tree") && git update-ref HEAD "$id"
+        id=$(git commit-tree -m "Test" ${parent:+-p "$parent"} ${SIDE:+-p "$SIDE"} "$tree") && git update-ref HEAD "$id"
 }
 
 # Replaces a text and fails where it is missing, so that no case passes by
@@ -66,8 +67,8 @@ complete() {
 }
 
 # What another owner does who changes the lines the check names and no other: the
-# details, the notice in LICENSE and the wordmark, which is taken off the card; then
-# the card is rendered again.
+# details, the notice in LICENSE and the wordmark, which is taken off the card with
+# all that docs/TEMPLATE.md says goes with it; then the card is rendered again.
 hand_over() { # [<given name> <surname>]
     local given=${1:-Alice} surname=${2:-Example} path line
     replace LICENSE 'Mert Torun' "$given $surname" || return 1
@@ -77,8 +78,12 @@ hand_over() { # [<given name> <surname>]
             s/mtorun0x7cd/alice/g; s/0009-0003-7932-9043/0000-0002-1825-0097/g;
             s/\bMert\b/$ENV{GIVEN}/g; s/\bTorun\b/$ENV{SURNAME}/g }' "$path"
     done <"$work/named"
-    ! grep -q 'draws the wordmark' "$work/named" ||
+    if grep -q 'the wordmark mtorun0x7cd or its terms' "$work/named"; then
         perl -0pi -e 's/ *<g id="wordmark".*?<\/g>\n//s' docs/social/social-card.svg
+        git rm -q LICENSES/LicenseRef-mtorun0x7cd-lettering.txt || return 1
+        perl -0pi -e 's/\n\n# The social card shows the lettering.*/\n/s' REUSE.toml
+        perl -pi -e 's/ The lettering mtorun0x7cd on the social card is not.*//' README.md
+    fi
     docs/social/render.sh
 }
 
@@ -112,6 +117,7 @@ template='GITHUB_REPOSITORY=mtorun0x7cd/template tools/setup.sh'
 project='GITHUB_REPOSITORY=mtorun0x7cd/example tools/setup.sh'
 other='GITHUB_REPOSITORY=alice/example tools/setup.sh'
 expect 0 'setup: the template itself' "$template"
+expect 0 'setup: the template itself, where git always colours' "$template" 'git config color.ui always'
 expect 1 'setup: the template speaks of itself outside the marks' "$template" \
     "echo 'This template has a new rule.' >>CONTRIBUTING.md"
 expect 1 'setup: a text of the template without its end mark' "$template" \
@@ -132,6 +138,9 @@ expect 0 'setup: complete, with a variable of the name of a placeholder' "$proje
     "complete && echo 'project(\${PROJECT_NAME})' >>README.md && echo 'print(f\"{STATUS}\")' >status.py"
 expect 1 'setup: half a sentence of the template left' "$project" \
     "complete && echo 'It holds a tool, which every repository created from it inherits.' >>SECURITY.md"
+expect 1 'setup: the same, where git always colours' "$project" \
+    "complete && echo 'It holds a tool, which every repository created from it inherits.' >>SECURITY.md &&
+        git config color.ui always"
 expect 1 'setup: a short sentence of the template left' "$project" \
     "complete && echo 'The newest state is kept; there are no versions.' >>SECURITY.md"
 expect 1 'setup: a comment of CONTRIBUTING.md left without its mark' "$project" \
@@ -177,6 +186,11 @@ expect 1 'setup: another owner, the given name of the author kept' "$other" \
     "complete && hand_over && perl -pi -e 's/(given-names: ).*/\${1}Mert/' CITATION.cff"
 expect 1 'setup: another owner, the wordmark of the author kept' "$other" \
     'complete && hand_over && git show HEAD:docs/social/social-card.svg | grep "M80 70h10v5h-10z" >docs/mark.svg'
+expect 1 'setup: another owner, a sentence on the wordmark of the author kept' "$other" \
+    "complete && hand_over && echo 'The lettering mtorun0x7cd has its own terms.' >>README.md"
+expect 1 'setup: another owner, the terms of the wordmark kept with another name in them' "$other" \
+    'complete && hand_over && git show HEAD:LICENSES/LicenseRef-mtorun0x7cd-lettering.txt |
+        sed "s/mtorun0x7cd/alice/g; s/Mert Torun/Alice Example/" >LICENSES/LicenseRef-mtorun0x7cd-lettering.txt'
 expect 0 'setup: another owner whose name holds that of the author' "$other" 'complete && hand_over Torunn Hansen'
 expect 0 'setup: another owner of the same surname' "$other" 'complete && hand_over Ada Torun'
 expect 0 'setup: another owner of the same given name' "$other" 'complete && hand_over Mert Example'
@@ -199,6 +213,8 @@ expect 2 'setup: no guide that lists the placeholders' "$project" 'git rm -q doc
 expect 1 'card: the skeleton is not rendered before it is filled' 'docs/social/render.sh'
 expect 0 'card: rendered in a home folder without fonts' \
     "env -i PATH=\"\$PATH\" HOME=\"\$PWD\" docs/social/render.sh && ! git diff --quiet -- docs/social/social-card.png" fill
+expect 4 'card: an & in the title that is not written as &amp;' 'docs/social/render.sh' \
+    "fill && replace docs/social/social-card.svg '>example<' '>Pulse counter & display<'"
 expect 2 'card: a font is missing' 'docs/social/render.sh' \
     'fill && git rm -q docs/social/fonts/IBMPlexMono-Regular.otf'
 
@@ -232,19 +248,28 @@ expect 2 'citation: no citation file' 'tools/check.sh citation' "git rm -q $cff"
 expect 2 'citation: a Python that does not start' 'PYTHON=false tools/check.sh citation'
 
 expect 0 'reuse: the repository as it is' 'tools/check.sh reuse'
+expect 0 'reuse: a project of the author' 'tools/check.sh reuse' complete
+expect 0 'reuse: a project of another owner' 'tools/check.sh reuse' 'complete && hand_over'
 expect 1 'reuse: a file without a licence' 'tools/check.sh reuse' 'echo text >new.txt'
 expect 2 'reuse: not installed' 'REUSE=no-such-tool tools/check.sh reuse'
 
-# The stand-in finds a secret where a commit holds the file planted.txt, and
-# fails where one holds broken.txt.
+# The stand-in reads the index or the history as gitleaks does, with the options it
+# is given, finds a secret where a change adds the file planted.txt, and fails where
+# one adds broken.txt. Where a variable names other rules than those of the
+# repository, as it does for every case below, it finds nothing.
 # shellcheck disable=SC2016 # the stand-in expands these when it runs
-printf '%s\n' '#!/bin/sh' 'while [ "$1" != --exit-code ]; do shift; done' \
-    'git cat-file -e HEAD:planted.txt 2>/dev/null && exit "$2"' \
-    '! git cat-file -e HEAD:broken.txt 2>/dev/null' >"$work/gitleaks"
+printf '%s\n' '#!/bin/sh' '[ -z "$GITLEAKS_CONFIG$GITLEAKS_CONFIG_TOML" ] || exit 0' 'read="log --full-history --all"' \
+    'while [ $# -gt 0 ]; do case $1 in --staged) read="diff --cached" ;; --log-opts=*) read="log ${1#*=}" ;;' \
+    '--exit-code) code=$2 ;; esac; shift; done' 'added=$(git $read --format= --name-only) || exit 1' \
+    'case $added in *planted.txt*) exit "$code" ;; *broken.txt*) exit 1 ;; esac' >"$work/gitleaks"
 chmod +x "$work/gitleaks"
-export GITLEAKS="$work/gitleaks"
+export GITLEAKS="$work/gitleaks" GITLEAKS_CONFIG=rules.toml GITLEAKS_CONFIG_TOML=rules
+expect 1 'hook: a secret that is staged' "PATH='$work':\$PATH .githooks/pre-commit" \
+    'echo x >planted.txt && git add planted.txt'
 expect 0 'secrets: the repository as it is' 'tools/check.sh secrets'
 expect 1 'secrets: a secret in a commit' 'tools/check.sh secrets' 'echo x >planted.txt && commit'
+expect 1 'secrets: a secret that only a merge commit brings' 'tools/check.sh secrets' \
+    'commit && echo x >planted.txt && SIDE=HEAD^ commit'
 expect 2 'secrets: gitleaks fails' 'tools/check.sh secrets' 'echo x >broken.txt && commit'
 expect 2 'secrets: gitleaks is not installed' 'GITLEAKS=no-such-tool tools/check.sh secrets'
 expect 2 'secrets: a shallow clone' 'tools/check.sh secrets' 'git rev-parse HEAD >.git/shallow'
@@ -254,21 +279,21 @@ expect 2 'secrets: a folder inside another repository' 'inner/tools/check.sh sec
 
 # Tags the commit with a message. The signature is a stand-in: the check asks
 # whether there is one, not whose it is.
-tag() { # <version>
+tag() { # <version> [<message>]
     local id
     id=$(printf '%s\n' "object $(git rev-parse HEAD)" 'type commit' "tag v$1" 'tagger test <test@example.org> 0 +0000' \
-        '' Notes '-----BEGIN SSH SIGNATURE-----' example '-----END SSH SIGNATURE-----' | git mktag) &&
+        '' "${2-Notes}" '-----BEGIN SSH SIGNATURE-----' example '-----END SSH SIGNATURE-----' | git mktag) &&
         git update-ref "refs/tags/v$1" "$id"
 }
 
-# Gives the files their version and tags the commit.
+# Gives the files their version and tags the commit, which main at the remote holds.
 release() { # <version of the tag> [<version of the files>]
     local version=${2:-1.2.3}
     git mv docs/CITATION.template.cff CITATION.cff &&
         printf 'version: "%s"\ndate-released: "2026-01-31"\n' "$version" >>CITATION.cff &&
         printf '[project]\nversion = "%s"\n' "$version" >pyproject.toml &&
         printf '{\n  "version": "%s"\n}\n' "$version" >package.json &&
-        commit && tag "$1"
+        commit && git update-ref refs/remotes/origin/main HEAD && tag "$1"
 }
 expect 3 'release: no version tag' 'tools/check.sh release'
 expect 0 'release: tag and files agree' 'tools/check.sh release' 'release 1.2.3'
@@ -312,6 +337,13 @@ expect 1 'release: a tag without a message' 'tools/check.sh release' \
     "release 1.2.3 && git tag -d v1.2.3 && git -c tag.gpgSign=false tag v1.2.3"
 expect 1 'release: a tag without a signature' 'tools/check.sh release' \
     "release 1.2.3 && git tag -d v1.2.3 && git -c tag.gpgSign=false tag -a -m Notes v1.2.3"
+expect 1 'release: a signed tag with an empty message' 'tools/check.sh release' "release 1.2.3 && tag 1.2.3 ''"
+expect 1 'release: a tag on a commit that main does not hold' 'tools/check.sh release' \
+    'release 1.2.3 && git update-ref refs/remotes/origin/main HEAD^'
+expect 0 'release: a tag on a commit that main has passed' 'tools/check.sh release' \
+    'release 1.2.3 && commit && git update-ref refs/remotes/origin/main HEAD && git update-ref HEAD HEAD^'
+expect 2 'release: a clone without main' 'tools/check.sh release' \
+    'release 1.2.3 && git update-ref -d refs/remotes/origin/main'
 started='GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v1.2.3 tools/check.sh release'
 expect 0 'release: started by the final tag beside a candidate' "$started" 'release 1.2.3 && tag 1.2.3-rc.1'
 expect 1 'release: started by the final tag, the files give the candidate' "$started" \
@@ -320,6 +352,20 @@ expect 1 'release: two tags on one commit, the files give one of them' 'tools/ch
     'release 1.2.3 1.2.3-rc.1 && tag 1.2.3-rc.1'
 expect 3 'release: started by a tag that is no version' \
     'GITHUB_REF_TYPE=tag GITHUB_REF_NAME=vnext tools/check.sh release' 'release 1.2.3'
+
+# Runs the step of ci.yml that drafts the release, with a stand-in for gh, which
+# knows no release yet and prints what it is asked to create.
+# shellcheck disable=SC2016 # the stand-in expands these when it runs
+mkdir "$work/bin" && printf '%s\n' '#!/bin/sh' '[ "$2" = create ] && echo "$*"' >"$work/bin/gh" && chmod +x "$work/bin/gh"
+drafts() { # <tag> <what the call has to hold>
+    "${PYTHON:-python3}" -c 'import yaml
+steps = yaml.safe_load(open(".github/workflows/ci.yml"))["jobs"]["release"]["steps"]
+print(next(step["run"] for step in steps if "gh release create" in step.get("run", "")))' >"$work/draft.sh" &&
+        PATH="$work/bin:$PATH" GITHUB_REF_NAME=$1 bash "$work/draft.sh" | grep -F -e "$2"
+}
+expect 0 'draft: a version with a hyphen is a pre-release' 'drafts v1.2.3-rc.1 --prerelease=true'
+expect 0 'draft: a version without one is none' 'drafts v1.2.3 --prerelease=false'
+expect 0 'draft: a hyphen behind a plus sign is none' 'drafts v1.2.3+build-5 --prerelease=false'
 
 # Every check in one run: 2 beats 1, 1 beats 0, and 3 needs that all are skipped.
 expect 0 'all: every check holds' 'tools/check.sh all'

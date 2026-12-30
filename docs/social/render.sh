@@ -3,15 +3,17 @@
 # SPDX-License-Identifier: MIT
 #
 # Writes docs/social/social-card.png (1280 x 640) from social-card.svg with
-# rsvg-convert (librsvg), and the SHA-256 of both files to social-card.sha256, by
-# which tools/check.sh card sees that they still belong together. The card is set in IBM Plex Sans and IBM Plex Mono,
-# which lie in the folder fonts, unchanged from https://github.com/IBM/plex; no
-# font of the computer is used. A character they lack is drawn as an empty box,
-# so look at the PNG before the three files are committed together and it is
-# uploaded under Settings, Social preview.
+# rsvg-convert (librsvg), and the SHA-256 of both files to social-card.sha256,
+# by which tools/check.sh card sees that they still belong together. The card is
+# set in IBM Plex Sans and IBM Plex Mono, which lie in the folder fonts,
+# unchanged from https://github.com/IBM/plex; no font of the computer is used. A
+# character they lack is drawn as an empty box, so look at the PNG before the
+# three files are committed together and it is uploaded under Settings, Social
+# preview.
 #
 # Exit status: 0 written; 1 the SVG still carries a placeholder; 2 a tool or a
-# font is missing, so that nothing was written.
+# font is missing, so that nothing was written; 4 rsvg-convert failed, as it
+# does on an SVG that is not well-formed.
 set -eu
 cd "$(dirname "$0")"
 if grep -q '{{' social-card.svg; then
@@ -38,5 +40,9 @@ for font in 'IBM Plex Sans:semibold' 'IBM Plex Sans:regular' 'IBM Plex Mono:regu
         exit 2
     fi
 done
-rsvg-convert --width 1280 --height 640 --output social-card.png social-card.svg
+if ! rsvg-convert --width 1280 --height 640 --output social-card.png social-card.svg; then
+    echo "render.sh: rsvg-convert failed for the reason above; nothing was rendered" >&2
+    echo "render.sh: in a text of social-card.svg, & is written as &amp; and < as &lt;" >&2
+    exit 4
+fi
 shasum -a 256 social-card.svg social-card.png >social-card.sha256

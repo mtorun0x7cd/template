@@ -22,7 +22,7 @@
 #     one in which the repository begins;
 #   - in a repository of another owner, no line but a copyright notice carries the
 #     name, an address or an account of the author of the template, and no file
-#     draws his wordmark.
+#     draws his wordmark or carries its terms.
 #
 # A sentence of the template with single words exchanged passes, as soon as no six
 # words of it in a row are left.
@@ -54,6 +54,7 @@ kept=(
     .github/workflows/secret-scan.yml
     .markdownlint.jsonc
     LICENSE
+    LICENSES/LicenseRef-mtorun0x7cd-lettering.txt
     LICENSES/MIT.txt
     LICENSES/OFL-1.1.txt
     REUSE.toml
@@ -69,11 +70,12 @@ kept=(
 )
 
 # The author of the template: his account, which his addresses carry as well, his
-# ORCID and his name; and the first shapes of each half of his wordmark, which is
-# drawn, so that no search for the name finds it.
+# ORCID and his name; the first shapes of each half of his wordmark, which is
+# drawn, so that no search for the name finds it; and the texts on its terms.
 owner=mtorun0x7cd
 author="$owner|0009-0003-7932-9043|Mert Torun([^[:alpha:]]|$)"
 wordmark='M80 70h10v5h-10z M95 70h5v5h-5z|M265 60h15v5h-15z M260 65h5v15h-5z'
+terms="$owner-lettering|lettering $owner"
 
 status=0
 finding() {
@@ -90,7 +92,7 @@ stop() {
 searched=(. "${setup_files[@]/#/:(exclude)}")
 search() { # <option of git grep>...
     local rc=0
-    git grep --untracked -I "$@" -- "${searched[@]}" || rc=$?
+    git grep --untracked --no-color -I "$@" -- "${searched[@]}" || rc=$?
     [ "$rc" -le 1 ] || stop "git grep failed with exit code $rc"
     return "$rc"
 }
@@ -217,7 +219,7 @@ while IFS= read -r text; do
 done <<<"$listed"
 marked=$(search -nF "${patterns[@]}")
 names=$(tr -d '{}' <<<"$listed" | paste -s -d '|' -)
-damaged=$(git grep --untracked -nE "(^|[^\$])\{ *($names)([^A-Z_]|$)" -- \
+damaged=$(git grep --untracked --no-color -nE "(^|[^\$])\{ *($names)([^A-Z_]|$)" -- \
     README.md CITATION.cff docs/social/social-card.svg .github/ISSUE_TEMPLATE/config.yml | grep -vE "$placeholder")
 [ -z "$damaged" ] || marked=$marked${marked:+$'\n'}$damaged
 if [ -n "$marked" ]; then
@@ -225,7 +227,7 @@ if [ -n "$marked" ]; then
     finding "the lines above still carry a placeholder or a mark of the template; docs/TEMPLATE.md says what belongs there"
 fi
 
-copied=$({ git grep -hI '' "$template" -- . "${setup_files[@]/#/:(exclude)}" && echo "$template" && search -n ''; } |
+copied=$({ git grep --no-color -hI '' "$template" -- . "${setup_files[@]/#/:(exclude)}" && echo "$template" && search -n ''; } |
     perl -e "$left_over" "$template") || stop "the texts could not be compared"
 if [ -n "$copied" ]; then
     printf '%s\n' "$copied" >&2
@@ -253,7 +255,8 @@ esac
 # step 7 of docs/TEMPLATE.md says where another one joins it. So may a link to the
 # template, unless this repository has its name.
 # A given name or a surname alone is the author's until a notice of someone else
-# carries it as well.
+# carries it as well. The terms of the wordmark go with it, as another name put
+# there would make them false.
 if [ "${repository%%/*}" != "$owner" ]; then
     allowed='SPDX-FileCopyrightText|:[0-9]+: *Copyright '
     [ "${repository#*/}" = template ] || allowed="$allowed|$owner/template([^-_[:alnum:]]|$)"
@@ -262,14 +265,14 @@ if [ "${repository%%/*}" != "$owner" ]; then
     for name in Mert Torun; do
         grep -qw "$name" <<<"$others" || named="$named|(^|[^[:alpha:]])$name([^[:alpha:]]|$)"
     done
-    details=$(search -nE "$named" | grep -vE "$allowed")
+    details=$(search -nE "$named" | grep -vE "$allowed|$terms")
     if [ -n "$details" ]; then
         printf '%s\n' "$details" >&2
         finding "the lines above carry the name, an address or an account of the author of the template; put yours there"
     fi
-    drawn=$(search -lE "$wordmark")
+    drawn=$({ search -lE "$wordmark|$terms"; ls "LICENSES/LicenseRef-$owner-lettering.txt" 2>/dev/null; } | sort -u)
     [ -z "$drawn" ] ||
-        finding "${drawn//$'\n'/, } draws the wordmark $owner; remove the group \"wordmark\" or draw yours there"
+        finding "the wordmark $owner or its terms stand in ${drawn//$'\n'/, }; remove them, as steps 5 and 7 of docs/TEMPLATE.md say"
 fi
 
 # Another licence than the MIT License has a notice of its own form, or none.

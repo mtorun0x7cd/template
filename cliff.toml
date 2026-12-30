@@ -4,7 +4,8 @@
 # Release notes from the commit history, built with git-cliff
 # (https://git-cliff.org). Commits follow Conventional Commits
 # (https://www.conventionalcommits.org), so the type of a commit decides
-# the section it is listed under; a commit without a type is left out.
+# the section it is listed under; a commit without a type is left out. The
+# filter commit_groups, which orders the sections, came with git-cliff 2.14.1.
 #
 #   git cliff --unreleased --strip header   notes for what is not tagged yet
 #   git cliff --latest --strip header       notes for the newest tag

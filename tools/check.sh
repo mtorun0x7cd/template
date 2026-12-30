@@ -24,11 +24,12 @@
 #                             clone with the whole history)
 #   tools/check.sh release    the version tag that started the run, or else each one
 #                             of this commit, is signed and has a message for the
-#                             release notes, and CITATION.cff, CMakeLists.txt,
-#                             Cargo.toml, package.json and pyproject.toml give its
-#                             version, where they exist and state one; names the
-#                             package files that it did not compare (needs perl);
-#                             skipped (3) without such a tag
+#                             release notes, origin/main holds the commit, and
+#                             CITATION.cff, CMakeLists.txt, Cargo.toml, package.json
+#                             and pyproject.toml give its version, where they exist
+#                             and state one; names the package files that it did
+#                             not compare (needs perl and origin/main as last
+#                             fetched); skipped (3) without such a tag
 #   tools/check.sh all        each check above in turn (the default)
 #   tools/check.sh --help     print this text
 #
@@ -198,7 +199,9 @@ check_card() {
 # what a shallow clone holds, so all three are refused before it runs. It
 # reports a find with the exit code given here, 9, so that any other failure is
 # told apart as a tool error. The two variables would put other rules in place of
-# those of the repository.
+# those of the repository. Left to itself, gitleaks reads no merge commit; the
+# options read each against its first parent, so that what only the merge brings
+# is scanned as well.
 check_secrets() {
     if ! command -v "$GITLEAKS" >/dev/null 2>&1; then
         echo "secrets: $GITLEAKS is not installed; nothing was scanned" >&2
@@ -218,7 +221,8 @@ check_secrets() {
         return 2
     fi
     env -u GITLEAKS_CONFIG -u GITLEAKS_CONFIG_TOML \
-        "$GITLEAKS" git --no-banner --no-color --redact --exit-code 9 . || rc=$?
+        "$GITLEAKS" git --no-banner --no-color --redact --exit-code 9 \
+        --log-opts='--full-history --all --diff-merges=first-parent' . || rc=$?
     case $rc in
         0) return 0 ;;
         9) echo "secrets: gitleaks found a potential secret in the history" >&2; return 1 ;;
@@ -261,8 +265,18 @@ check_release() {
         echo "release: perl with its module JSON::PP is not installed; nothing was compared" >&2
         return 2
     fi
+    git merge-base --is-ancestor HEAD refs/remotes/origin/main 2>/dev/null
+    case $? in
+        0) ;;
+        1) echo "release: origin/main does not hold the commit of ${tags//$'\n'/, }" >&2
+           status=1 ;;
+        *) echo "release: this clone has no origin/main to look for the commit in; nothing was compared" >&2
+           return 2 ;;
+    esac
     for tag in $tags; do
-        if [ "$(git cat-file -t "refs/tags/$tag")" != tag ]; then
+        # A lightweight tag shows the message of its commit, so its type is asked first.
+        if [ "$(git cat-file -t "refs/tags/$tag")" != tag ] ||
+            [ -z "$(git for-each-ref --format='%(contents:subject)%(contents:body)' "refs/tags/$tag")" ]; then
             echo "release: $tag has no message, which gives the release its notes" >&2
             status=1
         elif [ -z "$(git for-each-ref --format='%(contents:signature)' "refs/tags/$tag")" ]; then
